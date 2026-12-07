@@ -34,7 +34,7 @@ const darkMetal = new THREE.MeshStandardMaterial({color:0x252a32,metalness:.8,ro
 const platterMat = new THREE.MeshStandardMaterial({color:0x15191f,metalness:.72,roughness:.23});
 const body = new THREE.Mesh(new THREE.BoxGeometry(4.5,.34,3.15), metal); body.position.z=-.28; diskGroup.add(body);
 const base = new THREE.Mesh(new THREE.BoxGeometry(4.35,.08,3.0), darkMetal); base.position.set(0,-.19,-.28); diskGroup.add(base);
-const platter = new THREE.Mesh(new THREE.CylinderGeometry(1.22,1.22,.075,96), platterMat); platter.rotation.x=Math.PI/2; platter.position.set(-.15,.22,-.18); diskGroup.add(platter);
+const platter = new THREE.Mesh(new THREE.CylinderGeometry(1.22,1.22,.075,96), platterMat); platter.rotation.x=0; platter.position.set(-.15,.22,-.18); diskGroup.add(platter);
 const labelCanvas=document.createElement('canvas'); labelCanvas.width=1024; labelCanvas.height=1024;
 const ctx=labelCanvas.getContext('2d'); ctx.fillStyle='#171b22';ctx.fillRect(0,0,1024,1024);
 for(let r=280;r<490;r+=12){ctx.beginPath();ctx.arc(512,512,r,0,Math.PI*2);ctx.strokeStyle='rgba(210,220,230,.16)';ctx.lineWidth=3;ctx.stroke();}
@@ -43,17 +43,16 @@ ctx.fillStyle='#8894a4';ctx.font='28px DM Mono, monospace';ctx.fillText('SIDE A 
 const labelTexture=new THREE.CanvasTexture(labelCanvas); labelTexture.colorSpace=THREE.SRGBColorSpace;
 const label=new THREE.Mesh(new THREE.CircleGeometry(1.205,96),new THREE.MeshStandardMaterial({map:labelTexture,metalness:.28,roughness:.42}));
 label.rotation.x=-Math.PI/2; label.position.set(-.15,.265,-.18); diskGroup.add(label);
-const spindle=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.12,32),metal);spindle.rotation.x=Math.PI/2;spindle.position.set(-.15,.31,-.18);diskGroup.add(spindle);
+const spindle=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.12,32),metal);spindle.rotation.x=0;spindle.position.set(-.15,.31,-.18);diskGroup.add(spindle);
 // Open-drive details and read arm.
 const armPivot=new THREE.Group();armPivot.position.set(1.55,.23,.92);diskGroup.add(armPivot);
 const arm=new THREE.Mesh(new THREE.BoxGeometry(1.38,.075,.12),metal);arm.position.set(-.48,0,-.12);arm.rotation.y=-.3;armPivot.add(arm);
 const head=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.2),darkMetal);head.position.set(-1.08,-.01,-.31);armPivot.add(head);
 const screwGeo=new THREE.CylinderGeometry(.055,.055,.04,24);
-[[-1.95,.22,-1.25],[1.95,.22,-1.25],[-1.95,.22,1.22],[1.95,.22,1.22]].forEach(p=>{const s=new THREE.Mesh(screwGeo,metal);s.rotation.x=Math.PI/2;s.position.set(...p);diskGroup.add(s);});
+[[-1.95,.22,-1.25],[1.95,.22,-1.25],[-1.95,.22,1.22],[1.95,.22,1.22]].forEach(p=>{const s=new THREE.Mesh(screwGeo,metal);s.rotation.x=0;s.position.set(...p);diskGroup.add(s);});
 diskGroup.rotation.set(.62,-.48,-.12);
 diskGroup.scale.setScalar(1.28);
 let dragging=false, lastX=0,lastY=0, velocity=0, introDone=false;
-const rayPlane=new THREE.Plane(new THREE.Vector3(0,0,1),0);
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(canvas); resize();
 const intro=gsap.timeline({delay:.25,onComplete:()=>{introDone=true;$('#disk-hint').classList.add('visible');}});
@@ -69,17 +68,18 @@ canvas.addEventListener('wheel',e=>{if(introDone)velocity+=e.deltaY*.000015},{pa
 function animate(){requestAnimationFrame(animate);if(!dragging){diskGroup.rotation.y+=.002+velocity;velocity*=.94;}platter.rotation.y+=.009;label.rotation.y=platter.rotation.y;renderer.render(scene,camera);}animate();
 
 // Scroll choreography: a fast, self-contained tunnel sequence that does not hijack native scrolling.
-gsap.timeline({scrollTrigger:{trigger:'.tunnel-section',start:'top 78%',end:'bottom 25%',scrub:1.1}})
- .fromTo('.tunnel-rings',{scale:.18,rotate:0,opacity:0},{scale:1.45,rotate:150,opacity:.9,ease:'none'},0)
- .fromTo('.tunnel-project',{z:850,scale:.25,opacity:0,filter:'blur(14px)'},{z:-650,scale:1.35,opacity:1,filter:'blur(0px)',stagger:.09,ease:'none'},0)
- .fromTo('.tunnel-grid',{opacity:0},{opacity:.5,ease:'none'},0)
- .fromTo('.tunnel-content',{y:50,opacity:0},{y:0,opacity:1,ease:'none'},.28);
+gsap.timeline({scrollTrigger:{trigger:'.tunnel-section',start:'top 72%',toggleActions:'play none reverse reverse'}})
+ .fromTo('.tunnel-rings',{scale:.18,rotate:0,opacity:0},{scale:1.45,rotate:150,opacity:.9,duration:1.35,ease:'power3.inOut'},0)
+ .fromTo('.tunnel-project',{z:1200,scale:.18,opacity:0,filter:'blur(22px)'},{z:-1050,scale:1.35,opacity:1,filter:'blur(0px)',duration:1.25,stagger:.07,ease:'power4.in'},0)
+ .fromTo('.tunnel-grid',{opacity:0},{opacity:.5,duration:1.1,ease:'power2.out'},0)
+ .fromTo('.tunnel-content',{y:50,opacity:0},{y:0,opacity:1,duration:.8,ease:'power3.out'},.42)
+ .fromTo('.tunnel-progress span',{scaleX:.05},{scaleX:1,duration:1.25,ease:'power2.inOut'},0);
 gsap.from('.stories-heading',{y:60,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:'.stories',start:'top 72%'}});
 gsap.from('.service-card',{y:70,opacity:0,stagger:.14,duration:.9,ease:'power3.out',scrollTrigger:{trigger:'.service-grid',start:'top 78%'}});
 gsap.from('.contact-content',{y:65,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:'.contact',start:'top 75%'}});
 
 // Story carousel and detail modal.
-function renderStory(index){activeStory=(index+stories.length)%stories.length;const s=stories[activeStory];$('#story-category').textContent=s.category;$('#story-title').textContent=s.title;$('#story-quote').textContent=s.quote;$('#story-count').textContent=`0${activeStory+1} / 0${stories.length}`;const art=$('.story-art');art.className='story-art '+s.art;$('.art-label').innerHTML=s.name.toUpperCase()+'<br><small>CLIENT STORY</small>';$$('#carousel-dots button').forEach((b,i)=>b.classList.toggle('active',i===activeStory));}
+function renderStory(index){activeStory=(index+stories.length)%stories.length;const s=stories[activeStory];const left=stories[(activeStory+stories.length-1)%stories.length];const right=stories[(activeStory+1)%stories.length];$('#side-left-title').textContent=left.name.toUpperCase();$('#side-right-title').textContent=right.name.toUpperCase();gsap.fromTo('.story-card-wrap',{rotationY:activeStory%2?10:-10,x:activeStory%2?24:-24},{rotationY:0,x:0,duration:.65,ease:'power3.out'});$('#story-category').textContent=s.category;$('#story-title').textContent=s.title;$('#story-quote').textContent=s.quote;$('#story-count').textContent=`0${activeStory+1} / 0${stories.length}`;const art=$('.story-art');art.className='story-art '+s.art;$('.art-label').innerHTML=s.name.toUpperCase()+'<br><small>CLIENT STORY</small>';$$('#carousel-dots button').forEach((b,i)=>b.classList.toggle('active',i===activeStory));}
 function openStory(){const s=stories[activeStory];$('#modal-kicker').textContent=`CASE STUDY / 00${activeStory+1}`;$('#modal-title').textContent=s.name;$('#modal-lede').textContent=s.lede;$('#modal-challenge').textContent=s.challenge;$('#modal-work').textContent=s.work;$('#modal-impact').textContent=s.impact;$('#modal-quote').textContent='“'+s.quote+'”';$('#story-modal').classList.add('open');$('#story-modal').setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}
 function closeStory(){$('#story-modal').classList.remove('open');$('#story-modal').setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');}
 $('.prev').addEventListener('click',()=>renderStory(activeStory-1));$('.next').addEventListener('click',()=>renderStory(activeStory+1));
