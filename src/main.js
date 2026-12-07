@@ -88,6 +88,27 @@ $('.story-open').addEventListener('click',openStory);$('.modal-close').addEventL
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeStory();if(e.key==='ArrowRight'&&!$('#story-modal').classList.contains('open'))renderStory(activeStory+1);if(e.key==='ArrowLeft'&&!$('#story-modal').classList.contains('open'))renderStory(activeStory-1);});
 let touchStart=0;$('#story-card-wrap').addEventListener('touchstart',e=>touchStart=e.touches[0].clientX,{passive:true});$('#story-card-wrap').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchStart;if(Math.abs(d)>45)renderStory(activeStory+(d<0?1:-1));},{passive:true});
 
+// Netlify Forms: the static HTML form is detected during deploy and accepts URL-encoded submissions.
+const contactForm = $('#contact-form');
+contactForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const submit = contactForm.querySelector('button[type="submit"]');
+  const status = $('#form-status');
+  submit.disabled = true;
+  status.textContent = 'SENDING YOUR NOTE…';
+  try {
+    const payload = new URLSearchParams(new FormData(contactForm));
+    const response = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: payload.toString() });
+    if (!response.ok) throw new Error('Submission failed');
+    contactForm.reset();
+    status.textContent = 'THANK YOU. YOUR NOTE IS ON ITS WAY.';
+  } catch (error) {
+    status.textContent = 'COULDN’T SEND THAT. PLEASE EMAIL HELLO@SILVERDISK.STUDIO.';
+  } finally {
+    submit.disabled = false;
+  }
+});
+
 // Small-screen navigation.
 const menu=$('.menu-toggle');menu.addEventListener('click',()=>{document.querySelector('.site-header').classList.toggle('menu-open');menu.setAttribute('aria-expanded',document.querySelector('.site-header').classList.contains('menu-open'));});
 $$('.site-header nav a').forEach(a=>a.addEventListener('click',()=>document.querySelector('.site-header').classList.remove('menu-open')));
