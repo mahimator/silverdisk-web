@@ -4,7 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090a0d" />
-    <meta name="description" content="SilverDisk — thoughtful brands, useful technology, and digital experiences that move businesses forward." />
+    <meta name="description" content="SilverDisk is an independent brand and technology studio. We build memorable identities, useful digital products and connected business experiences." />
+    <meta property="og:title" content="SilverDisk — Brand × Technology" />
+    <meta property="og:description" content="Thoughtful brands. Useful technology. Good things happen when they meet." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>SilverDisk — Brand × Technology</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -84,7 +88,14 @@
 
         <section class="contact section" id="contact">
           <div class="contact-orb"></div><div class="section-top"><p class="eyebrow">04 / YOUR TURN</p><span class="section-note">HAVE A GOOD ONE IN MIND?</span></div>
-          <div class="contact-content"><p class="eyebrow">Let's make something matter.</p><h2>Tell us what<br>you're <em>building.</em></h2><a class="contact-cta" href="mailto:hello@silverdisk.studio">START A CONVERSATION <span>↗</span></a></div>
+          <div class="contact-content"><p class="eyebrow">Let's make something matter.</p><h2>Tell us what<br>you're <em>building.</em></h2>
+<form class="contact-form" name="silverdisk-enquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="contact-form">
+<input type="hidden" name="form-name" value="silverdisk-enquiry" />
+<p class="hidden-field"><label>Leave this empty <input name="bot-field" /></label></p>
+<div class="form-row"><label>Your name<input name="name" type="text" autocomplete="name" placeholder="What should we call you?" required /></label><label>Email address<input name="email" type="email" autocomplete="email" placeholder="you@company.com" required /></label></div>
+<label>What are you looking to build?<select name="project-type" required><option value="" disabled selected>Select a starting point</option><option>Branding & identity</option><option>Website or digital product</option><option>Business technology / automation</option><option>A bit of everything</option><option>Not sure yet</option></select></label>
+<label>Tell us a little about it<textarea name="message" rows="3" placeholder="The idea, the challenge, the big ambition..." required></textarea></label>
+<div class="form-submit-row"><button class="contact-cta" type="submit">SEND YOUR ENQUIRY <span>↗</span></button><span class="form-status" id="form-status" role="status" aria-live="polite">WE'LL GET BACK TO YOU.</span></div></form></div>
           <div class="contact-bottom"><span>BIG IDEA OR SMALL FIX. WE'RE ALL EARS.</span><span>KAMPALA · EVERYWHERE</span></div>
         </section>
       </main>
