@@ -117,5 +117,11 @@ const menu=$('.menu-toggle');menu.addEventListener('click',()=>{document.querySe
 $$('.site-header nav a').forEach(a=>a.addEventListener('click',()=>document.querySelector('.site-header').classList.remove('menu-open')));
 
 // Reduced motion: preserve content and controls, remove decorative scroll choreography.
-if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){gsap.globalTimeline.timeScale(3);$('#disk-hint').classList.add('visible');}
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  intro.progress(1);
+  introDone = true;
+  gsap.globalTimeline.timeScale(1);
+  ScrollTrigger.getAll().forEach(trigger => trigger.disable(false));
+  $('#disk-hint').classList.add('visible');
+}
 renderStory(0);
