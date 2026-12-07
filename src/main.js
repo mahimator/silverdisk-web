@@ -74,6 +74,9 @@ gsap.timeline({scrollTrigger:{trigger:'.tunnel-section',start:'top 72%',toggleAc
  .fromTo('.tunnel-grid',{opacity:0},{opacity:.5,duration:1.1,ease:'power2.out'},0)
  .fromTo('.tunnel-content',{y:50,opacity:0},{y:0,opacity:1,duration:.8,ease:'power3.out'},.42)
  .fromTo('.tunnel-progress span',{scaleX:.05},{scaleX:1,duration:1.25,ease:'power2.inOut'},0);
+gsap.timeline({scrollTrigger:{trigger:'.services',start:'top bottom',end:'top top',scrub:0.8}})
+ .fromTo('.section-wipe',{clipPath:'inset(100% 0 0 0)',opacity:1},{clipPath:'inset(0% 0 0 0)',ease:'none'},0)
+ .to('.section-wipe',{opacity:0,ease:'none'},.62);
 gsap.from('.stories-heading',{y:60,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:'.stories',start:'top 72%'}});
 gsap.from('.service-card',{y:70,opacity:0,stagger:.14,duration:.9,ease:'power3.out',scrollTrigger:{trigger:'.service-grid',start:'top 78%'}});
 gsap.from('.contact-content',{y:65,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:'.contact',start:'top 75%'}});
