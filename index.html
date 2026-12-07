@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090a0d" />
+    <meta name="description" content="SilverDisk — thoughtful brands, useful technology, and digital experiences that move businesses forward." />
+    <title>SilverDisk — Brand × Technology</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="app">
+      <header class="site-header">
+        <a class="wordmark" href="#home" aria-label="SilverDisk home"><span class="wordmark-disc"></span>silver<span>disk</span></a>
+        <nav aria-label="Main navigation">
+          <a href="#stories">Our impact</a><a href="#services">What we do</a><a href="#contact" class="nav-contact">Start a project <span>↗</span></a>
+        </nav>
+        <button class="menu-toggle" aria-label="Open menu"><span></span><span></span></button>
+      </header>
+
+      <main>
+        <section class="hero section" id="home">
+          <div class="hero-kicker"><span class="eyebrow-dot"></span> INDEPENDENT BRAND & TECHNOLOGY STUDIO <span class="hero-index">001 / 004</span></div>
+          <div class="hero-copy">
+            <p class="eyebrow">A little bit of imagination. A lot of intention.</p>
+            <h1>We make businesses<br><em>impossible to ignore.</em></h1>
+            <p class="hero-sub">We build brands people remember and technology people love to use.</p>
+          </div>
+          <div class="disk-stage">
+            <canvas id="disk-canvas" aria-label="Interactive 3D SilverDisk hard drive model"></canvas>
+            <div class="disk-hint" id="disk-hint"><span class="hint-mouse">↔</span> DRAG TO EXPLORE</div>
+            <div class="disk-caption"><span>SD / 001</span><span>THE SILVERDISK OBJECT</span><span>ROTATE TO EXPLORE</span></div>
+          </div>
+          <div class="hero-bottom"><span>SCROLL TO ENTER</span><span class="scroll-line"></span><span>BRAND × TECHNOLOGY</span></div>
+        </section>
+
+        <section class="tunnel-section" id="tunnel" aria-label="A journey through our work">
+          <div class="tunnel-vignette"></div><div class="tunnel-grid"></div>
+          <div class="tunnel-content">
+            <p class="eyebrow">A collection of things made better</p>
+            <h2>Good work<br><em>travels.</em></h2>
+            <p>Every business has somewhere it wants to go.<br>We help it get there.</p>
+          </div>
+          <div class="tunnel-rings" aria-hidden="true"></div>
+          <div class="tunnel-projects" aria-hidden="true">
+            <div class="tunnel-project tp-one"><span>01 / BRAND</span><b>THE EVERYDAY<br>EDIT</b></div>
+            <div class="tunnel-project tp-two"><span>02 / DIGITAL</span><b>FORM<br>FOLLOWS</b></div>
+            <div class="tunnel-project tp-three"><span>03 / EXPERIENCE</span><b>MADE TO<br>MOVE</b></div>
+            <div class="tunnel-project tp-four"><span>04 / SYSTEMS</span><b>BETTER<br>TOGETHER</b></div>
+          </div>
+          <div class="tunnel-progress"><span></span></div>
+        </section>
+
+        <section class="stories section" id="stories">
+          <div class="section-top"><p class="eyebrow">02 / THE PEOPLE BEHIND THE PROGRESS</p><span class="section-note">NOT JUST WHAT WE MAKE. WHAT IT MAKES POSSIBLE.</span></div>
+          <div class="stories-heading"><h2>What is<br><em>SilverDisk?</em></h2><p>We bring clarity to the complicated bits, and character to the things that matter. Here's what that looks like in real life.</p></div>
+          <div class="story-experience">
+            <div class="story-orbit"><div class="orbit-ring orbit-a"></div><div class="orbit-ring orbit-b"></div><div class="orbit-glow"></div></div>
+            <button class="carousel-arrow prev" aria-label="Previous story">←</button>
+            <div class="story-card-wrap" id="story-card-wrap">
+              <article class="story-card active" id="story-card">
+                <div class="story-art art-fashion"><span class="art-stamp">SD<br>STORY<br>001</span><div class="art-shape shape-a"></div><div class="art-shape shape-b"></div><div class="art-label">LALVANI<br><small>FASHION / RETAIL</small></div></div>
+                <div class="story-card-copy"><p class="eyebrow" id="story-category">BRAND + DIGITAL EXPERIENCE</p><h3 id="story-title">Helped the Lalvanis reach more clients, sell more clothes and weave more happiness.</h3><div class="story-quote"><span>“</span><p id="story-quote">SilverDisk understood our little world and helped us show it to a much bigger one.</p></div><button class="text-link story-open">READ THEIR STORY <span>↗</span></button></div>
+              </article>
+            </div>
+            <button class="carousel-arrow next" aria-label="Next story">→</button>
+            <div class="carousel-meta"><span id="story-count">01 / 03</span><div class="carousel-dots" id="carousel-dots"><button class="active" aria-label="Story 1"></button><button aria-label="Story 2"></button><button aria-label="Story 3"></button></div><span>DRAG OR USE ARROWS</span></div>
+          </div>
+        </section>
+
+        <section class="services section" id="services">
+          <div class="section-top"><p class="eyebrow">03 / WHAT WE BRING TO THE TABLE</p><span class="section-note">ONE PARTNER. THE WHOLE PICTURE.</span></div>
+          <div class="services-heading"><h2>Built to work<br><em>beautifully.</em></h2><p>From the first impression to the systems running behind the scenes, we connect the dots between how your business looks, feels and works.</p></div>
+          <div class="service-grid">
+            <article class="service-card service-brand"><div class="service-number">01</div><div class="service-visual brand-visual"><span class="brand-symbol">S<span>/</span>D</span><i></i><i></i><i></i></div><p class="eyebrow">MAKE THEM REMEMBER YOU</p><h3>Branding & identity</h3><p>Find your voice, define your look and build a brand that feels unmistakably yours.</p><ul><li>Strategy & positioning</li><li>Visual identity systems</li><li>Packaging & communication</li><li>Campaigns & content</li></ul><span class="service-foot">01 / BRAND</span></article>
+            <article class="service-card service-tech"><div class="service-number">02</div><div class="service-visual tech-visual"><div class="tech-window"><span></span><span></span><span></span><b>010<br>101<br>001</b></div><div class="tech-cursor">↗</div></div><p class="eyebrow">MAKE IT WORK BETTER</p><h3>Technology solutions</h3><p>Practical digital tools that simplify work, connect people and create room to grow.</p><ul><li>Websites & web applications</li><li>Business automation</li><li>Custom software</li><li>Digital infrastructure</li></ul><span class="service-foot">02 / TECHNOLOGY</span></article>
+            <article class="service-card service-combo"><div class="service-number">03</div><div class="service-visual combo-visual"><div class="combo-orb orb-one">BRAND</div><div class="combo-orb orb-two">TECH</div><div class="combo-plus">+</div></div><p class="eyebrow">MAKE THE WHOLE THING CLICK</p><h3>Brand × technology</h3><p>End-to-end experiences where a strong identity and smart technology work as one.</p><ul><li>Digital brand experiences</li><li>E-commerce ecosystems</li><li>Product design & development</li><li>Business transformation</li></ul><span class="service-foot">03 / INTEGRATED</span></article>
+          </div>
+        </section>
+
+        <section class="contact section" id="contact">
+          <div class="contact-orb"></div><div class="section-top"><p class="eyebrow">04 / YOUR TURN</p><span class="section-note">HAVE A GOOD ONE IN MIND?</span></div>
+          <div class="contact-content"><p class="eyebrow">Let's make something matter.</p><h2>Tell us what<br>you're <em>building.</em></h2><a class="contact-cta" href="mailto:hello@silverdisk.studio">START A CONVERSATION <span>↗</span></a></div>
+          <div class="contact-bottom"><span>BIG IDEA OR SMALL FIX. WE'RE ALL EARS.</span><span>KAMPALA · EVERYWHERE</span></div>
+        </section>
+      </main>
+
+      <footer class="site-footer"><a class="wordmark" href="#home"><span class="wordmark-disc"></span>silver<span>disk</span></a><p>Thoughtful brands. Useful technology.<br>Good things happen when they meet.</p><div class="footer-links"><a href="#stories">Our impact</a><a href="#services">Services</a><a href="mailto:hello@silverdisk.studio">Email ↗</a></div><span class="copyright">© 2026 SILVERDISK STUDIO</span><a href="#home" class="back-top">BACK TO TOP ↑</a></footer>
+
+      <div class="story-modal" id="story-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-backdrop"></div><div class="modal-panel"><button class="modal-close" aria-label="Close story">×</button><p class="eyebrow" id="modal-kicker">CASE STUDY / 001</p><h2 id="modal-title">The Lalvanis</h2><p class="modal-lede" id="modal-lede"></p><div class="modal-columns"><div><span>THE CHALLENGE</span><p id="modal-challenge"></p></div><div><span>WHAT WE DID</span><p id="modal-work"></p></div><div><span>THE IMPACT</span><p id="modal-impact"></p></div></div><blockquote id="modal-quote"></blockquote></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
