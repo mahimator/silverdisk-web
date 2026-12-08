@@ -773,7 +773,7 @@ function runTransformation() {
     stagger: 0.025,
     ease: 'power2.inOut',
   }, 0.16);
-  demoTimeline.to(transformationStatus, { color: '#d9a34d', duration: 0.2 }, 0.4);
+  demoTimeline.to(transformationStatus, { color: '#525252', duration: 0.2 }, 0.4);
   demoTimeline.call(() => {
     transformationStatus.textContent = 'STATUS: STRIPPING THE TEMPLATE LAYERS';
     $('#demo-desktop').classList.add('is-refined');
