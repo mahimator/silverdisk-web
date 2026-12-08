@@ -1,16 +1,15 @@
 {
   "name": "silverdisk-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "gsap": "^3.14.2",
-    "three": "^0.182.0"
+    "gsap": "^3.14.2"
   },
   "devDependencies": {
     "vite": "^7.2.2"

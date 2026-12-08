@@ -1,1 +1,36 @@
-# SilverDisk Web\n\nInteractive brand and technology studio website prototype.\n\n## Run locally\n\n```bash\nnpm install\nnpm run dev\n```\n\n## Build\n\n```bash\nnpm run build\n```\n\n## Experience architecture\n\n- `src/main.js`: Three.js hero object, interaction, scroll choreography and case-study interactions.\n- `src/style.css`: visual system, responsive layouts, carousel and modal.\n- `index.html`: page sections and semantic structure.\n\nThe hero hard-drive assembly is intentionally procedural geometry. Replace the `diskGroup` contents with a GLTF model later while keeping the same interaction layer. Case studies are data-driven in the `stories` array. Replace placeholder stories, quotes and artwork with approved client material before launch.\n
+# SilverDisk
+
+A scroll-led creative and technology studio website.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Experience
+
+- The first downward scroll raises the hard-drive image into view.
+- A second downward scroll, or five seconds of idle time after the reveal, launches the drive into a fast space sequence.
+- The space sequence uses original studio-art SVGs as moving image asteroids.
+- The work gallery places image cards around a 3D perspective cylinder and supports drag, previous and next controls.
+- The services section uses three selectable service paths with expandable deliverables.
+- The contact showcase begins as an intentionally generic website. The Silver Disc button sends an animated cursor swarm through the desktop and mobile mockups and changes them into a more considered design.
+
+## Contact form and spam handling
+
+The form is plain static HTML so Netlify can detect it during the production build. It uses Netlify Forms, a honeypot field and the Netlify-provided reCAPTCHA challenge. Netlify also applies Akismet spam filtering to submissions. The form is submitted as URL-encoded form data from the browser.
+
+In Netlify, enable form detection for the site (already enabled for this project) and add an email notification under **Forms → Submission notifications**. On non-Enterprise plans, Netlify requires the notification recipient to be an active member of the Netlify team. Configure the notification to an inbox that belongs to a team member.
+
+## Replace before launch
+
+The work cards are clearly marked as studio explorations, not client testimonials or verified case studies. Replace their art and copy with approved portfolio material as it becomes available. Confirm that `hello@silverdisk.studio` is the intended public email address before launch.
