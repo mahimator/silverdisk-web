@@ -209,92 +209,403 @@ window.addEventListener('keydown', (event) => {
 });
 
 /* -------------------------------------------------------------------------- */
-/* Curved work gallery: each image sits on a perspective cylinder.            */
+/* Curved client-story cylinder. Each card is a set of vertical image strips. */
 /* -------------------------------------------------------------------------- */
-const workItems = [
-  { category: 'BRAND SYSTEM', title: 'Identity, with intention.', description: 'A visual language with a clear point of view, built to stay recognisable wherever the business shows up.' },
-  { category: 'DIGITAL EXPERIENCE', title: 'Commerce in motion.', description: 'A connected shopping experience that makes discovery, product detail and checkout feel like one continuous journey.' },
-  { category: 'SYSTEMS / AUTOMATION', title: 'The connected business.', description: 'A clearer operational picture, fewer repetitive hand-offs and the right information available when it matters.' },
-  { category: 'CAMPAIGN / MOTION', title: 'Form follows feeling.', description: 'An expressive campaign system that turns an idea into a recognisable visual world across formats.' },
-  { category: 'PRODUCT DESIGN', title: 'Built around people.', description: 'A digital product shaped around actual user needs, with thoughtful interface details and a useful flow.' },
-  { category: 'BRAND × TECHNOLOGY', title: 'One language, everywhere.', description: 'A joined-up brand and digital ecosystem where the identity, experience and underlying tools feel related.' },
-];
+import { stories } from './stories.js';
 
-const gallery = $('#gallery-cylinder');
-const cards = $$('.work-card');
-let activeWork = 0;
-let pointerStart = null;
-let pointerDistance = 0;
-let galleryDragged = false;
+const stage = $('#story-stage');
+const pivot = $('#story-pivot');
+const emptyStories = $('#stories-empty');
+const counter = $('#story-counter');
+const backdrop = $('#expanded-backdrop');
+const expandedCard = $('#expanded-card');
+const expandedVisual = $('.expanded-visual', expandedCard);
+const expandedImage = $('#expanded-image');
+const expandedContent = $('.expanded-content', expandedCard);
+const closeExpanded = $('#close-expanded');
 
-function renderGallery() {
-  const radius = window.innerWidth < 760 ? 560 : 880;
-  const step = window.innerWidth < 760 ? 29 : 23;
-  cards.forEach((card, index) => {
-    let difference = index - activeWork;
-    const count = cards.length;
-    while (difference > count / 2) difference -= count;
-    while (difference < -count / 2) difference += count;
-    const angle = difference * step;
-    const radians = angle * Math.PI / 180;
-    const x = Math.sin(radians) * radius;
-    const z = Math.cos(radians) * radius - radius;
-    const scale = Math.max(0.68, 1 - Math.abs(difference) * 0.075);
-    const opacity = Math.max(0, 1 - Math.abs(difference) * 0.24);
-    card.style.marginLeft = `${-card.offsetWidth / 2}px`;
-    card.style.marginTop = `${-card.offsetHeight / 2}px`;
-    card.style.zIndex = String(100 - Math.abs(difference));
-    card.style.opacity = String(opacity);
-    card.style.pointerEvents = Math.abs(difference) > 2 ? 'none' : 'auto';
-    card.style.filter = `saturate(${Math.max(0.35, 1 - Math.abs(difference) * 0.15)})`;
-    card.style.transform = `translate3d(${x}px, ${difference * 4}px, ${z}px) rotateY(${angle * 0.92}deg) scale(${scale})`;
-    card.classList.toggle('is-active', difference === 0);
-    card.setAttribute('aria-pressed', difference === 0 ? 'true' : 'false');
+const SLICES_PER_CARD = 20;
+const storyCards = [];
+const storyCount = stories.length;
+const SLOT_ANGLE = storyCount ? 360 / storyCount : 0;
+
+let radius = 600;
+let cardWidth = 480;
+let cardHeight = 270;
+let cardArcAngle = 0;
+let currentAngle = 0;
+let targetAngle = 0;
+let isDragging = false;
+let dragDistance = 0;
+let startX = 0;
+let dragStartAngle = 0;
+let pressedCardIndex = null;
+let hoveredCardIndex = null;
+let isModalOpen = false;
+let activeAnimation = null;
+let activeFlightStrips = [];
+let activeSourceGroup = null;
+let activeSourceRects = [];
+let activeStoryIndex = null;
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const normalizeAngle = (degrees) => ((((degrees + 180) % 360) + 360) % 360) - 180;
+const make = (tag, className, textValue) => {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (textValue !== undefined) element.textContent = textValue;
+  return element;
+};
+
+function buildStoryCards() {
+  if (!stories.length) {
+    emptyStories.hidden = false;
+    counter.textContent = '00 / 00';
+    return;
+  }
+
+  emptyStories.hidden = true;
+  stories.forEach((story, cardIndex) => {
+    const group = make('div', 'card-group');
+    group.dataset.cardIndex = String(cardIndex);
+    const strips = [];
+
+    for (let sliceIndex = 0; sliceIndex < SLICES_PER_CARD; sliceIndex += 1) {
+      const strip = make('div', 'card-strip');
+      if (sliceIndex === 0) strip.classList.add('is-first');
+      if (sliceIndex === SLICES_PER_CARD - 1) strip.classList.add('is-last');
+      const inner = make('div', 'card-strip-inner');
+      if (story.image) inner.style.backgroundImage = 'url("' + story.image + '")';
+      const shade = make('div', 'strip-shade');
+      strip.append(inner, shade);
+      group.append(strip);
+      strips.push({ strip, inner, shade, sliceIndex });
+    }
+
+    const overlay = make('div', 'card-overlay-center');
+    overlay.dataset.cardIndex = String(cardIndex);
+    overlay.setAttribute('role', 'button');
+    overlay.setAttribute('tabindex', '0');
+    overlay.setAttribute('aria-label', 'Open case study: ' + story.title);
+    const badge = make('span', 'card-badge', story.badge || 'CLIENT STORY');
+    const caption = make('div', 'card-caption');
+    caption.append(
+      make('h3', 'card-title', story.title),
+      make('span', 'card-tags', story.tags || '')
+    );
+    overlay.append(badge, caption);
+    group.append(overlay);
+    pivot.append(group);
+
+    storyCards.push({ group, strips, overlay, cardIndex, story });
   });
 
-  const item = workItems[activeWork];
-  $('#gallery-current').textContent = String(activeWork + 1).padStart(2, '0');
-  $('#gallery-category').textContent = item.category;
-  $('#gallery-title').textContent = item.title;
-  $('#gallery-description').textContent = item.description;
+  updateGeometry();
+  renderCylinder();
 }
 
-function changeWork(direction) {
-  activeWork = (activeWork + direction + cards.length) % cards.length;
-  renderGallery();
+function updateGeometry() {
+  if (!storyCards.length) return;
+
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  radius = Math.max(280, Math.min(760, viewportWidth * 0.43));
+  cardArcAngle = SLOT_ANGLE * 0.92;
+  const arcRadians = (cardArcAngle * Math.PI) / 180;
+  cardWidth = radius * arcRadians;
+  cardHeight = Math.min(cardWidth * 0.56, viewportHeight * 0.44);
+  const sliceArcRadians = arcRadians / SLICES_PER_CARD;
+  const sliceWidth = radius * sliceArcRadians + 0.9;
+
+  storyCards.forEach(({ strips, overlay }) => {
+    strips.forEach(({ strip, inner, sliceIndex }) => {
+      strip.style.width = sliceWidth + 'px';
+      strip.style.height = cardHeight + 'px';
+      strip.style.marginLeft = (-sliceWidth / 2) + 'px';
+      strip.style.marginTop = (-cardHeight / 2) + 'px';
+      inner.style.width = cardWidth + 'px';
+      inner.style.left = (-sliceIndex * (cardWidth / SLICES_PER_CARD)) + 'px';
+    });
+
+    overlay.style.width = cardWidth + 'px';
+    overlay.style.height = cardHeight + 'px';
+    overlay.style.marginLeft = (-cardWidth / 2) + 'px';
+    overlay.style.marginTop = (-cardHeight / 2) + 'px';
+  });
 }
 
-$('#gallery-prev').addEventListener('click', () => changeWork(-1));
-$('#gallery-next').addEventListener('click', () => changeWork(1));
-cards.forEach((card) => card.addEventListener('click', () => {
-  if (galleryDragged) return;
-  activeWork = Number(card.dataset.index);
-  renderGallery();
-}));
+function renderCylinder() {
+  if (!storyCards.length || isModalOpen) return;
 
-gallery.addEventListener('pointerdown', (event) => {
-  pointerStart = event.clientX;
-  pointerDistance = 0;
-  galleryDragged = false;
-  gallery.classList.add('is-dragging');
-  gallery.setPointerCapture(event.pointerId);
+  currentAngle = lerp(currentAngle, targetAngle, isDragging ? 0.18 : 0.085);
+  pivot.style.transform = 'translateZ(' + (-radius * 0.88) + 'px)';
+
+  const nearestSlot = ((Math.round(currentAngle / SLOT_ANGLE) % storyCount) + storyCount) % storyCount;
+  counter.textContent = String(nearestSlot + 1).padStart(2, '0') + ' / ' + String(storyCount).padStart(2, '0');
+
+  const sliceStepDegrees = cardArcAngle / SLICES_PER_CARD;
+  storyCards.forEach(({ group, strips, overlay, cardIndex }) => {
+    const centerAngle = normalizeAngle(cardIndex * SLOT_ANGLE - currentAngle);
+    if (Math.abs(centerAngle) > 108) {
+      group.style.display = 'none';
+      return;
+    }
+    group.style.display = 'block';
+
+    const isHovered = hoveredCardIndex === cardIndex && !isDragging;
+    const radialOffset = isHovered ? radius + 28 : radius;
+    overlay.style.transform = 'rotateY(' + centerAngle + 'deg) translateZ(' + (radialOffset + 1) + 'px)';
+    overlay.style.opacity = String(Math.max(0, 1 - Math.pow(Math.abs(centerAngle) / 92, 2.4)));
+
+    strips.forEach(({ strip, shade, sliceIndex }) => {
+      const offset = (sliceIndex - (SLICES_PER_CARD - 1) / 2) * sliceStepDegrees;
+      const theta = centerAngle + offset;
+      const absTheta = Math.abs(theta);
+      if (absTheta > 92) {
+        strip.style.visibility = 'hidden';
+      } else {
+        strip.style.visibility = 'visible';
+        strip.style.transform = 'rotateY(' + theta + 'deg) translateZ(' + radialOffset + 'px)';
+        shade.style.opacity = String(Math.pow(Math.min(1, absTheta / 90), 1.7) * 0.72);
+      }
+    });
+  });
+
+  requestAnimationFrame(renderCylinder);
+}
+
+function stepStory(direction) {
+  if (isModalOpen || !storyCards.length) return;
+  const currentSlot = Math.round(targetAngle / SLOT_ANGLE);
+  targetAngle = (currentSlot + direction) * SLOT_ANGLE;
+}
+
+function fillExpandedStory(story) {
+  $('#expanded-badge').textContent = story.badge || 'CLIENT STORY';
+  $('#expanded-title').textContent = story.title || '';
+  $('#expanded-summary').textContent = story.summary || '';
+  $('#expanded-challenge').textContent = story.challenge || '';
+  $('#expanded-work').textContent = story.work || '';
+  $('#expanded-impact').textContent = story.impact || '';
+  $('#expanded-tags').textContent = story.tags || '';
+  expandedImage.src = story.image || '';
+  expandedImage.alt = story.imageAlt || story.title || 'Client story visual';
+
+  const quote = $('#expanded-quote');
+  const quoteBy = $('#expanded-quote-by');
+  quote.hidden = !story.quote;
+  quote.textContent = story.quote ? '“' + story.quote + '”' : '';
+  quoteBy.textContent = story.quoteBy || '';
+
+  const metrics = story.metrics || [];
+  let metricNode = $('#expanded-metrics');
+  if (metricNode) metricNode.remove();
+  if (metrics.length) {
+    metricNode = make('div', 'expanded-metrics');
+    metrics.forEach((metric) => {
+      const box = make('div', 'metric-box');
+      box.append(make('span', 'metric-label', metric.label), make('strong', 'metric-value', metric.value));
+      metricNode.append(box);
+    });
+    $('.expanded-columns').after(metricNode);
+  }
+}
+
+function makeFlightStrips(sourceCard) {
+  const cloneStrips = [];
+  sourceCard.strips.forEach(({ strip, inner, sliceIndex }) => {
+    const rect = strip.getBoundingClientRect();
+    const clone = make('div', 'flight-strip');
+    clone.style.left = rect.left + 'px';
+    clone.style.top = rect.top + 'px';
+    clone.style.width = rect.width + 'px';
+    clone.style.height = rect.height + 'px';
+    clone.style.backgroundColor = getComputedStyle(strip).backgroundColor;
+    clone.style.backgroundImage = inner.style.backgroundImage;
+    clone.style.backgroundSize = cardWidth + 'px ' + cardHeight + 'px';
+    clone.style.backgroundPosition = (-sliceIndex * (cardWidth / SLICES_PER_CARD)) + 'px 0px';
+    document.body.append(clone);
+    cloneStrips.push(clone);
+  });
+  return cloneStrips;
+}
+
+function targetStripRects() {
+  const rect = expandedVisual.getBoundingClientRect();
+  return Array.from({ length: SLICES_PER_CARD }, (_, sliceIndex) => ({
+    left: rect.left + (rect.width / SLICES_PER_CARD) * sliceIndex,
+    top: rect.top,
+    width: rect.width / SLICES_PER_CARD + 0.5,
+    height: rect.height,
+  }));
+}
+
+function openStoryAt(index) {
+  if (isModalOpen || !storyCards[index]) return;
+  targetAngle = index * SLOT_ANGLE;
+
+  const alignAndOpen = () => {
+    if (Math.abs(normalizeAngle(index * SLOT_ANGLE - currentAngle)) > 0.35) {
+      requestAnimationFrame(alignAndOpen);
+      return;
+    }
+    openStoryModal(index);
+  };
+  requestAnimationFrame(alignAndOpen);
+}
+
+function openStoryModal(index) {
+  const sourceCard = storyCards[index];
+  const story = sourceCard.story;
+  if (!sourceCard || !story) return;
+
+  isModalOpen = true;
+  activeStoryIndex = index;
+  activeSourceGroup = sourceCard.group;
+  activeSourceRects = sourceCard.strips.map(({ strip }) => {
+    const rect = strip.getBoundingClientRect();
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  });
+
+  fillExpandedStory(story);
+  backdrop.classList.add('is-open');
+  backdrop.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('is-expanded');
+  gsap.set(expandedContent, { autoAlpha: 0, y: 18 });
+  gsap.set(expandedImage, { autoAlpha: 0 });
+  activeSourceGroup.style.visibility = 'hidden';
+
+  const flightStrips = makeFlightStrips(sourceCard);
+  activeFlightStrips = flightStrips;
+  const destinationRects = targetStripRects();
+
+  gsap.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power1.out' });
+  gsap.to(flightStrips, {
+    left: (i) => destinationRects[i].left,
+    top: (i) => destinationRects[i].top,
+    width: (i) => destinationRects[i].width,
+    height: (i) => destinationRects[i].height,
+    backgroundSize: () => targetStripRects()[0].width * SLICES_PER_CARD + 'px ' + expandedVisual.getBoundingClientRect().height + 'px',
+    duration: 0.82,
+    stagger: 0.006,
+    ease: 'power3.inOut',
+    onComplete: () => {
+      gsap.to(expandedImage, { autoAlpha: 1, duration: 0.16 });
+      gsap.to(expandedContent, { autoAlpha: 1, y: 0, duration: 0.42, ease: 'power2.out' });
+      flightStrips.forEach((strip) => strip.remove());
+      activeFlightStrips = [];
+    },
+  });
+}
+
+function closeStoryModal() {
+  if (!isModalOpen || !activeSourceGroup || !activeSourceRects.length) return;
+  activeAnimation?.kill();
+  gsap.to(expandedContent, { autoAlpha: 0, y: 12, duration: 0.18 });
+  gsap.to(expandedImage, { autoAlpha: 0, duration: 0.18 });
+
+  const returnStrips = activeFlightStrips.length ? activeFlightStrips : makeFlightStrips(storyCards[activeStoryIndex]);
+  activeFlightStrips = returnStrips;
+  const sourceRects = activeSourceRects;
+
+  // If the modal has already completed opening, recreate the strips from the modal image.
+  if (!returnStrips.length) return;
+
+  isModalOpen = false;
+  gsap.to(returnStrips, {
+    left: (i) => sourceRects[i].left,
+    top: (i) => sourceRects[i].top,
+    width: (i) => sourceRects[i].width,
+    height: (i) => sourceRects[i].height,
+    duration: 0.62,
+    stagger: 0.004,
+    ease: 'power3.inOut',
+    onComplete: () => {
+      returnStrips.forEach((strip) => strip.remove());
+      activeFlightStrips = [];
+      activeSourceGroup.style.visibility = 'visible';
+      backdrop.classList.remove('is-open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('is-expanded');
+      activeSourceGroup = null;
+      activeSourceRects = [];
+      activeStoryIndex = null;
+      renderCylinder();
+    },
+  });
+}
+
+$('#story-prev').addEventListener('click', () => stepStory(-1));
+$('#story-next').addEventListener('click', () => stepStory(1));
+$('#close-expanded').addEventListener('click', closeStoryModal);
+backdrop.addEventListener('click', (event) => {
+  if (event.target === backdrop) closeStoryModal();
 });
-gallery.addEventListener('pointermove', (event) => {
-  if (pointerStart === null) return;
-  pointerDistance = event.clientX - pointerStart;
-  if (Math.abs(pointerDistance) > 10) galleryDragged = true;
+
+stage.addEventListener('wheel', (event) => {
+  if (isModalOpen || !storyCards.length) return;
+  event.preventDefault();
+  const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+  targetAngle += delta * 0.045;
+}, { passive: false });
+
+stage.addEventListener('pointerdown', (event) => {
+  if (isModalOpen || event.target.closest('.nav-btn')) return;
+  isDragging = true;
+  dragDistance = 0;
+  hoveredCardIndex = null;
+  pressedCardIndex = Number(event.target.closest('[data-card-index]')?.dataset.cardIndex ?? NaN);
+  if (!Number.isFinite(pressedCardIndex)) pressedCardIndex = null;
+  stage.classList.add('is-dragging');
+  startX = event.clientX;
+  dragStartAngle = targetAngle;
+  stage.setPointerCapture(event.pointerId);
 });
-function finishGalleryDrag() {
-  if (pointerStart === null) return;
-  if (Math.abs(pointerDistance) > 48) changeWork(pointerDistance < 0 ? 1 : -1);
-  gallery.classList.remove('is-dragging');
-  pointerStart = null;
-  window.setTimeout(() => { galleryDragged = false; }, 80);
+
+stage.addEventListener('pointermove', (event) => {
+  if (isModalOpen) return;
+  if (isDragging) {
+    const dx = event.clientX - startX;
+    dragDistance = Math.abs(dx);
+    targetAngle = dragStartAngle - (dx / window.innerWidth) * 135;
+    return;
+  }
+  const cardEl = event.target.closest('[data-card-index]');
+  hoveredCardIndex = cardEl ? Number(cardEl.dataset.cardIndex) : null;
+});
+
+stage.addEventListener('pointerleave', () => {
+  if (!isDragging) hoveredCardIndex = null;
+});
+
+function finishStoryPointer() {
+  if (!isDragging) return;
+  const wasClick = dragDistance < 6 && pressedCardIndex !== null;
+  const selectedIndex = pressedCardIndex;
+  isDragging = false;
+  stage.classList.remove('is-dragging');
+  pressedCardIndex = null;
+  if (wasClick) openStoryAt(selectedIndex);
+  dragDistance = 0;
 }
-gallery.addEventListener('pointerup', finishGalleryDrag);
-gallery.addEventListener('pointercancel', finishGalleryDrag);
-window.addEventListener('resize', renderGallery);
-renderGallery();
+
+stage.addEventListener('pointerup', finishStoryPointer);
+stage.addEventListener('pointercancel', finishStoryPointer);
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && isModalOpen) {
+    closeStoryModal();
+    return;
+  }
+  if (isModalOpen || !storyCards.length) return;
+  if (event.key === 'ArrowRight') stepStory(1);
+  if (event.key === 'ArrowLeft') stepStory(-1);
+});
+
+buildStoryCards();
+window.addEventListener('resize', updateGeometry);
+if (storyCards.length) requestAnimationFrame(renderCylinder);
+
 
 /* -------------------------------------------------------------------------- */
 /* Service explorer: a focused panel instead of a row of generic cards.        */
@@ -488,8 +799,8 @@ contactForm.addEventListener('submit', async (event) => {
     contactForm.reset();
     status.textContent = 'THANK YOU. YOUR MESSAGE IS IN THE SYSTEM.';
   } catch (error) {
-    console.error('SilverDisk form submission failed:', error);
-    status.textContent = 'THAT DID NOT GO THROUGH. PLEASE EMAIL HELLO@SILVERDISK.STUDIO.';
+    console.error('Silver Disc form submission failed:', error);
+    status.textContent = 'THAT DID NOT GO THROUGH. PLEASE EMAIL HELLO@SILVER DISC.STUDIO.';
   } finally {
     submit.disabled = false;
   }

@@ -1,4 +1,4 @@
-# SilverDisk
+# Silver Disc
 
 A scroll-led creative and technology studio website.
 
@@ -34,3 +34,10 @@ In Netlify, enable form detection for the site (already enabled for this project
 ## Replace before launch
 
 The work cards are clearly marked as studio explorations, not client testimonials or verified case studies. Replace their art and copy with approved portfolio material as it becomes available. Confirm that `hello@silverdisk.studio` is the intended public email address before launch.
+
+
+## Brand system
+The public-facing brand uses the official name **Silver Disc**, the Satoshi typeface, and the monochrome palette from the current brand kit. Meancore by Silver Disc is the endorsed creative division.
+
+## Client stories
+The cylinder carousel is powered by `src/stories.js`. Populate it only with approved client names, project imagery, verified outcomes, and approved testimonials. The carousel and card-to-modal morph are data-driven; no client stories, quotes, or metrics are fabricated in the starter data.
