@@ -1,3 +1,4 @@
+import { stories } from './stories.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './style.css';
@@ -38,7 +39,9 @@ const asteroidPositions = [
 asteroidPositions.forEach((position, index) => {
   const asteroid = document.createElement('div');
   asteroid.className = 'asteroid';
-  asteroid.innerHTML = `<img src="/work-0${(index % 6) + 1}.svg" alt="" />`;
+  const storyImage = stories.length ? stories[index % stories.length].image : '';
+  if (storyImage) asteroid.innerHTML = '<img src="' + storyImage + '" alt="" />';
+  else asteroid.innerHTML = '<span aria-hidden="true">SD</span>';
   asteroid.style.left = position.left;
   asteroid.style.top = position.top;
   asteroid.style.width = `${position.size}px`;
@@ -211,7 +214,6 @@ window.addEventListener('keydown', (event) => {
 /* -------------------------------------------------------------------------- */
 /* Curved client-story cylinder. Each card is a set of vertical image strips. */
 /* -------------------------------------------------------------------------- */
-import { stories } from './stories.js';
 
 const stage = $('#story-stage');
 const pivot = $('#story-pivot');
@@ -480,12 +482,13 @@ function openStoryModal(index) {
   const destinationRects = targetStripRects();
 
   gsap.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power1.out' });
-  gsap.to(flightStrips, {
+  activeAnimation = gsap.to(flightStrips, {
     left: (i) => destinationRects[i].left,
     top: (i) => destinationRects[i].top,
     width: (i) => destinationRects[i].width,
     height: (i) => destinationRects[i].height,
-    backgroundSize: () => targetStripRects()[0].width * SLICES_PER_CARD + 'px ' + expandedVisual.getBoundingClientRect().height + 'px',
+    backgroundSize: () => expandedVisual.getBoundingClientRect().width + 'px ' + expandedVisual.getBoundingClientRect().height + 'px',
+    backgroundPosition: (i) => (-i * (expandedVisual.getBoundingClientRect().width / SLICES_PER_CARD)) + 'px 0px',
     duration: 0.82,
     stagger: 0.006,
     ease: 'power3.inOut',
@@ -494,30 +497,48 @@ function openStoryModal(index) {
       gsap.to(expandedContent, { autoAlpha: 1, y: 0, duration: 0.42, ease: 'power2.out' });
       flightStrips.forEach((strip) => strip.remove());
       activeFlightStrips = [];
+      activeAnimation = null;
     },
   });
+}
+
+function makeModalFlightStrips() {
+  const rect = expandedVisual.getBoundingClientRect();
+  const story = stories[activeStoryIndex];
+  const clones = [];
+  for (let sliceIndex = 0; sliceIndex < SLICES_PER_CARD; sliceIndex += 1) {
+    const clone = make('div', 'flight-strip');
+    const sliceWidth = rect.width / SLICES_PER_CARD;
+    clone.style.left = (rect.left + sliceIndex * sliceWidth) + 'px';
+    clone.style.top = rect.top + 'px';
+    clone.style.width = (sliceWidth + 0.5) + 'px';
+    clone.style.height = rect.height + 'px';
+    clone.style.backgroundColor = '#f4f4f4';
+    clone.style.backgroundImage = story.image ? 'url("' + story.image + '")' : 'none';
+    clone.style.backgroundSize = rect.width + 'px ' + rect.height + 'px';
+    clone.style.backgroundPosition = (-sliceIndex * sliceWidth) + 'px 0px';
+    document.body.append(clone);
+    clones.push(clone);
+  }
+  return clones;
 }
 
 function closeStoryModal() {
   if (!isModalOpen || !activeSourceGroup || !activeSourceRects.length) return;
   activeAnimation?.kill();
-  gsap.to(expandedContent, { autoAlpha: 0, y: 12, duration: 0.18 });
-  gsap.to(expandedImage, { autoAlpha: 0, duration: 0.18 });
-
-  const returnStrips = activeFlightStrips.length ? activeFlightStrips : makeFlightStrips(storyCards[activeStoryIndex]);
+  const returnStrips = activeFlightStrips.length ? activeFlightStrips : makeModalFlightStrips();
   activeFlightStrips = returnStrips;
   const sourceRects = activeSourceRects;
-
-  // If the modal has already completed opening, recreate the strips from the modal image.
-  if (!returnStrips.length) return;
-
-  isModalOpen = false;
-  gsap.to(returnStrips, {
+  gsap.to(expandedContent, { autoAlpha: 0, y: 12, duration: 0.16 });
+  gsap.to(expandedImage, { autoAlpha: 0, duration: 0.16 });
+  activeAnimation = gsap.to(returnStrips, {
     left: (i) => sourceRects[i].left,
     top: (i) => sourceRects[i].top,
     width: (i) => sourceRects[i].width,
     height: (i) => sourceRects[i].height,
-    duration: 0.62,
+    backgroundSize: cardWidth + 'px ' + cardHeight + 'px',
+    backgroundPosition: (i) => (-i * (cardWidth / SLICES_PER_CARD)) + 'px 0px',
+    duration: 0.68,
     stagger: 0.004,
     ease: 'power3.inOut',
     onComplete: () => {
@@ -530,7 +551,10 @@ function closeStoryModal() {
       activeSourceGroup = null;
       activeSourceRects = [];
       activeStoryIndex = null;
+      isModalOpen = false;
+      activeAnimation = null;
       renderCylinder();
+      gsap.set(backdrop, { autoAlpha: 0 });
     },
   });
 }
@@ -612,39 +636,39 @@ if (storyCards.length) requestAnimationFrame(renderCylinder);
 /* -------------------------------------------------------------------------- */
 const serviceContent = {
   brand: {
-    kicker: 'MAKE THEM REMEMBER YOU', title: 'Branding', suffix: '& identity.',
-    description: 'We turn what makes your business different into a clear, consistent identity people can recognise, understand and trust.',
-    glyph: 'S<span>/</span>D',
+    kicker: 'INSIDE THE REVENUE ENGINE', title: 'Revenue', suffix: 'operations.',
+    description: 'Make every enquiry, follow-up and customer relationship easier to see, manage and move forward. We focus on measurable business outcomes, not a pile of software tools.',
+    glyph: 'SD',
     items: [
-      ['Brand strategy & positioning', 'Audience research, market framing, brand architecture, positioning and a practical direction for the business.'],
-      ['Naming & verbal identity', 'Brand naming, tone of voice, messaging systems, taglines and the language used across every touchpoint.'],
-      ['Visual identity systems', 'Logo design, typography, colour, graphic language, art direction and flexible identity rules.'],
-      ['Brand applications', 'Stationery, pitch decks, packaging, signage, social templates, campaign assets and brand guidelines.'],
-      ['Content & motion language', 'Art direction, campaign systems, branded motion, social content and repeatable creative templates.'],
+      ['Lead capture & qualification', 'Bring enquiries from forms, calls, messaging and other channels into one reliable intake process.'],
+      ['CRM pipeline design', 'Structure contacts, opportunities, stages, ownership and follow-up so the team can see what needs attention.'],
+      ['Missed-call recovery', 'Create a consistent response process for missed calls, with lead capture and follow-up that does not depend on someone remembering.'],
+      ['Dormant-client rebooking', 'Organise customer history and follow-up workflows to reconnect with clients who have gone quiet.'],
+      ['Revenue reporting', 'Make pipeline health, response time, follow-up activity and conversion easier to review.'],
     ],
   },
   tech: {
-    kicker: 'MAKE IT WORK BETTER', title: 'Technology', suffix: 'solutions.',
-    description: 'We design and build practical digital tools that reduce friction, connect information and help a business operate with more clarity.',
-    glyph: '{<span>;</span>}',
+    kicker: 'SYSTEMS THAT WORK TOGETHER', title: 'Business', suffix: 'systems & AI.',
+    description: 'Connect the tools and processes a business already relies on, remove repetitive manual work and introduce practical AI only where it improves the workflow.',
+    glyph: 'SD / AI',
     items: [
-      ['Websites & digital platforms', 'Responsive marketing websites, landing pages, content systems, portals and practical web experiences.'],
-      ['Web apps & custom software', 'Purpose-built internal tools, dashboards, workflow applications and software for specific business needs.'],
-      ['Automation & integrations', 'Process mapping, workflow automation, API connections, data movement and fewer repetitive hand-offs.'],
-      ['Business systems & CRM', 'CRM setup and customisation, operational workflows, reporting views and integrations between existing tools.'],
-      ['Data, hosting & maintenance', 'Database design, deployment setup, performance improvements, backups and ongoing technical care.'],
+      ['Workflow audits & process design', 'Map the actual work, identify hand-off gaps and design a clearer operating process before choosing tools.'],
+      ['Business system setup', 'Configure and connect CRM, lead management, scheduling, communication and reporting systems.'],
+      ['Automation & integrations', 'Automate routine updates and hand-offs, connect systems through APIs and reduce duplicate data entry.'],
+      ['Practical AI workflows', 'Apply AI to specific tasks such as classification, drafting, summarisation and information handling with human review where needed.'],
+      ['Measurement, training & support', 'Track response time and hours saved, train the people using the system and support it after launch.'],
     ],
   },
   integrated: {
-    kicker: 'MAKE THE WHOLE THING CLICK', title: 'Brand', suffix: '× technology.',
-    description: 'We connect strategy, identity, experience and engineering so the business feels coherent from the first impression to the tools behind the scenes.',
-    glyph: 'S<span>×</span>D',
+    kicker: 'THE EXTERNAL BRAND EXPERIENCE', title: 'Meancore', suffix: 'by Silver Disc.',
+    description: 'A calm, decisive creative division for businesses that need a considered identity and a digital experience that carries the same point of view.',
+    glyph: 'meancore',
     items: [
-      ['Brand-led websites', 'A distinctive visual identity translated into a clear digital experience, from art direction to development.'],
-      ['Digital product design & build', 'User journeys, UX and UI design, prototypes, design systems and front-end implementation.'],
-      ['E-commerce ecosystems', 'Brand and storefront strategy, product presentation, commerce flows, integrations and analytics.'],
-      ['Launch & campaign systems', 'A connected launch across brand identity, landing pages, content, motion and campaign assets.'],
-      ['Digital transformation', 'A joined-up review of how a business communicates, sells, serves customers and gets work done.'],
+      ['Brand strategy & positioning', 'Clarify the audience, offer, positioning and architecture before moving into visual decisions.'],
+      ['Visual identity systems', 'Create logos, typography, colour, graphic language and practical identity guidelines.'],
+      ['Verbal identity & messaging', 'Define tone of voice, core messaging and the language used across customer touchpoints.'],
+      ['Digital experience & websites', 'Design and build considered websites and digital experiences that make the offer clear and easy to use.'],
+      ['Brand applications', 'Extend the identity across campaigns, content, packaging, presentations and other real-world applications.'],
     ],
   },
 };
