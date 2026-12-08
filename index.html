@@ -3,89 +3,84 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#050505" />
-    <meta name="description" content="Silver Disc builds business systems, revenue operations and practical AI automation. Meancore by Silver Disc shapes brand identity and digital experience." />
-    <meta property="og:title" content="Silver Disc — Business systems & Meancore" />
-    <meta property="og:description" content="We build things for people who notice details." />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Silver Disc helps businesses run better, sell more effectively, and reduce repetitive work through connected systems and automation. Meancore by Silver Disc shapes brand identity and digital experience." />
+    <meta property="og:title" content="Silver Disc — Connected systems. Better business." />
+    <meta property="og:description" content="Business systems, revenue operations and practical AI automation, paired with Meancore by Silver Disc." />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://api.fontshare.com" />
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap" rel="stylesheet" />
-    <title>Silver Disc — Business systems & Meancore</title>
+    <title>Silver Disc — Connected systems. Better business.</title>
   </head>
-  <body class="sequence-lock">
+  <body id="top" class="intro-locked">
     <header class="site-header" id="site-header">
-      <a class="brand" href="#work" aria-label="Silver Disc home">
-        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-  <rect x="3" y="3" width="58" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/>
-  <path d="M3 23h9v18H3" fill="currentColor"/>
-  <circle cx="37" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="3.2"/>
-  <circle cx="37" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="2.1"/>
-  <circle cx="37" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="2.1"/>
-  <circle cx="37" cy="32" r="2.4" fill="currentColor"/>
-  <circle cx="10" cy="11" r="2.1" fill="currentColor"/>
-</svg>
-        <span>Silver<span class="brand-light"> Disc</span></span>
+      <a class="brand" href="#top" aria-label="Silver Disc home">
+        <img src="/silver-disc-mark-white.svg" alt="" class="brand-mark" />
+        <span>Silver Disc</span>
       </a>
       <nav class="main-nav" aria-label="Main navigation">
-        <a href="#work">Work</a>
-        <a href="#services">Services</a>
-        <a href="#contact">Contact <span aria-hidden="true">↗</span></a>
+        <a href="#work">The work</a>
+        <a href="#services">What we do</a>
+        <a href="#approach">How we work</a>
+        <a href="#contact" class="nav-contact">Start a conversation <span aria-hidden="true">↗</span></a>
       </nav>
       <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     </header>
 
     <section class="intro-sequence" id="intro" aria-label="Silver Disc introduction">
-      <div class="intro-noise" aria-hidden="true"></div>
+      <div class="intro-grid" aria-hidden="true"></div>
       <div class="intro-copy" id="intro-copy">
-        <p class="eyebrow">SILVER DISC · BUSINESS SYSTEMS + REVENUE OPERATIONS</p>
-        <h1>We build things for<br />people who notice details.</h1>
-        <p class="intro-subline">Business systems, revenue operations and practical AI automation.</p>
-        <p class="intro-division"><strong>Meancore by Silver Disc</strong> shapes brand identity and digital experience.</p>
-        <div class="intro-prompt"><span class="prompt-dot"></span> SCROLL ONCE TO RAISE THE DISC</div>
+        <p class="eyebrow"><span class="status-dot"></span> SILVER DISC / CONNECTED SYSTEMS</p>
+        <h1>We build things for people who <em>notice details.</em></h1>
+        <p class="intro-lead">Silver Disc helps businesses run better, sell more effectively, and reduce repetitive work through connected systems and automation.</p>
+        <p class="intro-division">Through <strong>meancore by Silver Disc</strong>, we shape brand identity and digital experience.</p>
+        <button class="intro-cue" id="raise-disc" type="button"><span class="cue-disc" aria-hidden="true">↘</span><span>Scroll to meet the disc</span><span class="cue-line" aria-hidden="true"></span></button>
       </div>
 
       <div class="space-world" id="space-world" aria-hidden="true">
-        <div class="space-stars"></div>
-        <div class="space-nebula"></div>
-        <div class="warp-lines"></div>
+        <div class="space-stars stars-back"></div>
+        <div class="space-stars stars-front"></div>
+        <div class="space-streaks" id="space-streaks"></div>
         <div class="asteroid-field" id="asteroid-field"></div>
-        <div class="flight-caption" id="flight-caption">ENTERING THE SILVER DISC UNIVERSE</div>
+        <p class="flight-caption" id="flight-caption">A LOT OF MOVING PARTS. ONE CLEAR DIRECTION.</p>
       </div>
-
-      <img class="drive-object" id="drive-object" src="/drive.avif" alt="An open silver hard disk drive with a black platter and actuator arm" draggable="false" />
-      <div class="intro-corner intro-corner-left">SD / 001</div>
-      <div class="intro-corner intro-corner-right" id="intro-state">SCROLL TO BEGIN</div>
-      <div class="intro-bottomline"><span>BRAND × TECHNOLOGY</span><span class="bottom-rule"></span><span>ARTISTRY / ENGINEERING</span></div>
+      <div class="disk-canvas-wrap" id="disk-canvas-wrap" aria-label="Interactive three-dimensional Silver Disc cartridge"><img class="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc cartridge render" /></div>
+      <div class="intro-bottom intro-bottom-left"><span>SD / 001</span><span>INSIDE OPERATIONS</span></div>
+      <div class="intro-bottom intro-bottom-right"><span id="intro-state">SCROLL TO BEGIN</span><span>OUTSIDE BRAND</span></div>
+      <div class="intro-progress" id="intro-progress"><span></span></div>
+      <div class="skip-intro"><button type="button" id="skip-intro">Skip intro ↗</button></div>
     </section>
 
     <main id="main-content">
       <section class="work-section section-shell" id="work">
-        <div class="section-topline">
-          <p class="eyebrow">01 / CLIENT STORIES</p>
-          <span class="micro-note">THE WORK, THROUGH THE PEOPLE IT MOVES</span>
+        <div class="section-meta">
+          <p class="eyebrow">01 / THE WORK</p>
+          <span class="meta-note">INSIDE OPERATIONS. OUTSIDE BRAND.</span>
         </div>
-        <div class="section-heading work-heading">
-          <h2>What is<br /><em>Silver Disc?</em></h2>
-          <p>Inside, Silver Disc engineers the revenue and operations engine. Outside, Meancore by Silver Disc shapes how the business is seen and experienced.</p>
+        <div class="work-intro">
+          <div>
+            <h2>Better systems.<br /><em>More room to move.</em></h2>
+          </div>
+          <div class="work-intro-copy">
+            <p>Good work is felt in the everyday: fewer dropped enquiries, cleaner hand-offs, clearer decisions and a brand that knows exactly what it wants to say.</p>
+            <span class="work-disclaimer">A few familiar problems we know how to untangle. Illustrative scenarios, not client claims.</span>
+          </div>
         </div>
 
-        <div class="story-carousel">
-          <div class="story-carousel-top"><span>CLIENT STORIES</span><span>DRAG TO ROTATE · SELECT A STORY TO OPEN</span></div>
-          <div class="carousel-stage" id="story-stage" aria-label="Client story carousel">
+        <div class="story-carousel" aria-label="Silver Disc workflow stories">
+          <div class="carousel-topline"><span>FIELD NOTES / 04 SCENARIOS</span><span>DRAG TO ROTATE · SELECT TO OPEN</span></div>
+          <div class="story-stage" id="story-stage" tabindex="0" aria-label="Rotating workflow story carousel">
             <div class="cylinder-pivot" id="story-pivot"></div>
-            <div class="stories-empty" id="stories-empty">
-              <p>Client stories belong here.</p>
-              <span>Approved project imagery, real outcomes and client words only.</span>
-            </div>
+            <div class="carousel-vignette" aria-hidden="true"></div>
           </div>
-          <div class="carousel-footer">
-            <span class="carousel-hint">SCROLL OVER THE CAROUSEL OR DRAG TO SPIN</span>
-            <span class="active-counter" id="story-counter">00 / 00</span>
-            <div class="nav-buttons">
-              <button class="nav-btn" id="story-prev" type="button" aria-label="Previous story">←</button>
-              <button class="nav-btn" id="story-next" type="button" aria-label="Next story">→</button>
+          <div class="carousel-control-row">
+            <p class="carousel-hint">A good system makes the next step obvious.</p>
+            <div class="carousel-navigation">
+              <span class="carousel-counter" id="story-counter">01 <i>/</i> 04</span>
+              <button class="carousel-button" id="story-prev" type="button" aria-label="Previous story">←</button>
+              <button class="carousel-button" id="story-next" type="button" aria-label="Next story">→</button>
             </div>
           </div>
         </div>
@@ -93,144 +88,126 @@
 
       <div class="expanded-backdrop" id="expanded-backdrop" aria-hidden="true">
         <article class="expanded-card" id="expanded-card" role="dialog" aria-modal="true" aria-labelledby="expanded-title">
-          <div class="expanded-visual">
-            <img id="expanded-image" src="" alt="" />
-          </div>
+          <div class="expanded-visual"><img id="expanded-image" src="" alt="" /></div>
           <div class="expanded-content">
-            <div>
-              <p class="expanded-eyebrow" id="expanded-badge">CLIENT STORY</p>
+            <div class="expanded-main">
+              <p class="expanded-eyebrow" id="expanded-badge">FIELD NOTE</p>
               <h2 class="expanded-title" id="expanded-title"></h2>
               <p class="expanded-summary" id="expanded-summary"></p>
-              <div class="expanded-columns">
-                <section><h3>THE CHALLENGE</h3><p id="expanded-challenge"></p></section>
-                <section><h3>THE WORK</h3><p id="expanded-work"></p></section>
-                <section><h3>THE IMPACT</h3><p id="expanded-impact"></p></section>
+              <div class="expanded-details">
+                <section><h3>THE FRICTION</h3><p id="expanded-challenge"></p></section>
+                <section><h3>THE SYSTEM</h3><p id="expanded-work"></p></section>
+                <section><h3>WHAT CHANGES</h3><p id="expanded-impact"></p></section>
               </div>
-              <blockquote class="expanded-quote" id="expanded-quote" hidden></blockquote>
-              <p class="expanded-quote-by" id="expanded-quote-by"></p>
+              <p class="scenario-note" id="scenario-note">A typical workflow scenario. Outcomes depend on the business, tools and implementation.</p>
             </div>
-            <div class="expanded-actions">
-              <span id="expanded-tags"></span>
-              <button class="close-btn" id="close-expanded" type="button">BACK TO STORIES <span>↗</span></button>
-            </div>
+            <div class="expanded-actions"><span id="expanded-tags"></span><button class="close-btn" id="close-expanded" type="button">Back to the cylinder <span>↗</span></button></div>
           </div>
         </article>
       </div>
 
       <section class="services-section section-shell" id="services">
-        <div class="section-topline dark-topline">
+        <div class="section-meta section-meta-dark">
           <p class="eyebrow">02 / WHAT WE DO</p>
-          <span class="micro-note">THREE PRACTICES. ONE CONNECTED STUDIO.</span>
+          <span class="meta-note">ONE OPERATING COMPANY · THREE CONNECTED PILLARS</span>
         </div>
-        <div class="section-heading services-heading">
-          <h2>Different disciplines.<br /><em>One direction.</em></h2>
-          <p>Pick a starting point. We can take care of one part or connect the whole thing, from the first sketch to the system running behind it.</p>
+        <div class="services-heading">
+          <h2>Less chasing.<br /><em>More doing.</em></h2>
+          <p><strong>We sell business outcomes, not software tools.</strong> We work on the inside of a business, where leads, people, tools and processes meet. Then we make sure the outside experience feels just as considered.</p>
         </div>
-        <div class="service-explorer">
-          <div class="service-tabs" role="tablist" aria-label="Service categories">
-            <button class="service-tab active" type="button" role="tab" aria-selected="true" data-service="brand"><span>01</span> Revenue operations <b>↗</b></button>
-            <button class="service-tab" type="button" role="tab" aria-selected="false" data-service="tech"><span>02</span> Business systems &amp; AI <b>↗</b></button>
-            <button class="service-tab" type="button" role="tab" aria-selected="false" data-service="integrated"><span>03</span> Meancore by Silver Disc <b>↗</b></button>
+        <div class="pillar-explorer">
+          <div class="pillar-tabs" role="tablist" aria-label="Service pillars">
+            <button class="pillar-tab is-active" role="tab" aria-selected="true" aria-controls="pillar-panel" data-pillar="revenue"><span class="tab-index">01</span><span class="tab-title">Revenue & sales systems</span><span class="tab-owner">SILVER DISC</span><span class="tab-arrow">↗</span></button>
+            <button class="pillar-tab" role="tab" aria-selected="false" aria-controls="pillar-panel" data-pillar="operations"><span class="tab-index">02</span><span class="tab-title">Operations & AI automation</span><span class="tab-owner">SILVER DISC</span><span class="tab-arrow">↗</span></button>
+            <button class="pillar-tab" role="tab" aria-selected="false" aria-controls="pillar-panel" data-pillar="meancore"><span class="tab-index">03</span><span class="tab-title">Brand & digital experience</span><span class="tab-owner">MEANCORE</span><span class="tab-arrow">↗</span></button>
           </div>
-          <div class="service-panel" id="service-panel" role="tabpanel">
-            <div class="service-panel-head">
-              <p class="eyebrow" id="service-kicker">MAKE THEM REMEMBER YOU</p>
-              <h3 id="service-title">Branding<br /><em>& identity.</em></h3>
-              <p id="service-description">We turn what makes your business different into a clear, consistent identity people can recognise, understand and trust.</p>
+          <div class="pillar-panel" id="pillar-panel" role="tabpanel" aria-live="polite">
+            <div class="pillar-panel-intro">
+              <p class="eyebrow" id="pillar-kicker">THE REVENUE ENGINE</p>
+              <h3 id="pillar-title">Make every<br /><em>lead count.</em></h3>
+              <p id="pillar-description">From the first enquiry to the next sale, we connect the parts of your sales process that should already be talking to each other.</p>
+              <div class="pillar-outcome" id="pillar-outcome"><span class="outcome-mark">↗</span><span>Clear ownership. Timely follow-up. A pipeline you can actually see.</span></div>
             </div>
-            <div class="service-deliverables">
-              <div class="deliverables-label">WHAT WE CAN TAKE CARE OF <span>↘</span></div>
-              <div id="service-list">
-                <details open><summary>Brand strategy & positioning</summary><p>Audience research, market framing, brand architecture, positioning and a practical direction for the business.</p></details>
-                <details><summary>Naming & verbal identity</summary><p>Brand naming, tone of voice, messaging systems, taglines and the language used across every touchpoint.</p></details>
-                <details><summary>Visual identity systems</summary><p>Logo design, typography, colour, graphic language, art direction and flexible identity rules.</p></details>
-                <details><summary>Brand applications</summary><p>Stationery, pitch decks, packaging, signage, social templates, campaign assets and brand guidelines.</p></details>
-              </div>
+            <div class="pillar-deliverables">
+              <div class="deliverables-heading"><span>WHAT WE CAN TAKE CARE OF</span><span>OPEN A TOPIC ↘</span></div>
+              <div class="deliverables-list" id="deliverables-list"></div>
             </div>
-            <div class="service-visual" id="service-visual" aria-hidden="true">
-              <div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div><div class="visual-glyph" id="visual-glyph">S<span>/</span>D</div><div class="visual-coordinate">IDENTITY / 001<br />FORM FOLLOWS MEANING</div>
+            <div class="pillar-index-art" id="pillar-index-art" aria-hidden="true">
+              <div class="art-number" id="pillar-art-number">01</div>
+              <div class="art-rings"><span></span><span></span><span></span></div>
+              <div class="art-caption" id="pillar-art-caption">FOLLOW THE FLOW</div>
             </div>
           </div>
+        </div>
+
+        <div class="packages-block">
+          <div class="packages-heading"><p class="eyebrow">A PLACE TO START</p><p>Focused ways in. The scope is shaped around the business, not forced into a price list.</p></div>
+          <div class="package-grid">
+            <article class="package-card"><span class="package-index">A / SYSTEMS</span><h3>Lead & CRM<br />Kickstart</h3><p>Get lead capture, a usable pipeline and the right follow-up workflows in place. Then keep improving them as the team grows.</p><span class="package-type">SETUP + MONTHLY SUPPORT</span></article>
+            <article class="package-card"><span class="package-index">B / CREATIVE</span><h3>Brand & Website<br />Sprint</h3><p>Build brand clarity and a considered website that makes the offer easy to understand and simple to act on.</p><span class="package-type">FIXED-SCOPE PROJECT</span></article>
+            <article class="package-card package-card-featured"><span class="package-index">C / COMBINED</span><h3>Full Brand-to-<br />Revenue System</h3><p>Meancore shapes the front door. Silver Disc connects what happens after someone walks through it.</p><span class="package-type">INTEGRATED ENGAGEMENT</span></article>
+          </div>
+          <p class="no-pricing-note">No public price list. We scope the work together, then agree on the fee and support model before anything starts.</p>
         </div>
       </section>
 
-      <section class="contact-showcase section-shell" id="contact-showcase">
-        <div class="section-topline">
-          <p class="eyebrow">03 / A SMALL DEMONSTRATION</p>
-          <span class="micro-note">FROM GENERIC TO GENUINE</span>
+      <section class="approach-section section-shell" id="approach">
+        <div class="section-meta">
+          <p class="eyebrow">03 / HOW WE WORK</p>
+          <span class="meta-note">DISCOVER → AUDIT → DESIGN → IMPLEMENT → SUPPORT</span>
         </div>
-        <div class="showcase-heading">
-          <h2>We can tell when<br />a website needs <em>help.</em></h2>
-          <p>Here's a familiar creature: the gradient-heavy, button-happy, copy-paste website. Insert the Silver Disc and watch the clean-up crew get to work.</p>
+        <div class="approach-heading"><h2>Good systems don't<br /><em>happen by accident.</em></h2><p>We learn how the business actually works before we start moving pieces around. No mystery software. No automation for automation's sake.</p></div>
+        <div class="process-list" id="process-list">
+          <article class="process-step"><span>01</span><h3>Discover</h3><p>Understand the goals, team, customers and tools already in play.</p><b>ASK BETTER QUESTIONS</b></article>
+          <article class="process-step"><span>02</span><h3>Audit</h3><p>Map the real process. Find bottlenecks, repeated work and missed hand-offs.</p><b>SEE THE WHOLE FLOW</b></article>
+          <article class="process-step"><span>03</span><h3>Design</h3><p>Agree on the workflow, expected outcomes, scope and the right tools.</p><b>MAKE THE PLAN CLEAR</b></article>
+          <article class="process-step"><span>04</span><h3>Implement</h3><p>Configure the systems, integrations and automations the process needs.</p><b>MAKE IT WORK</b></article>
+          <article class="process-step"><span>05</span><h3>Test & train</h3><p>Run real scenarios, fix the rough edges and bring the team along.</p><b>BUILD CONFIDENCE</b></article>
+          <article class="process-step"><span>06</span><h3>Support & improve</h3><p>Monitor the workflow, review the results and refine what changes.</p><b>KEEP IT USEFUL</b></article>
         </div>
+      </section>
 
-        <div class="transformation-stage" id="transformation-stage">
+      <section class="transformation-section section-shell" id="transformation">
+        <div class="section-meta section-meta-dark"><p class="eyebrow">04 / A LITTLE DEMONSTRATION</p><span class="meta-note">CONTROLLED CHAOS · GOOD JUDGMENT</span></div>
+        <div class="transformation-heading"><h2>We know a template<br />when we <em>see one.</em></h2><p>Every gradient has a gradient. Every button says "Get Started". The copy is loud, the hierarchy is missing, and somehow the cookie banner is the most confident thing on the page.</p></div>
+        <div class="device-stage" id="device-stage">
           <div class="device device-laptop">
-            <div class="laptop-camera"></div>
-            <div class="laptop-screen">
-              <div class="demo-page" id="demo-desktop">
-                <div class="demo-nav"><span class="demo-logo">NEXORA<span>✦</span></span><div><span>Platform</span><span>Solutions</span><span>About</span></div><button>GET STARTED</button></div>
-                <div class="demo-hero">
-                  <div class="demo-copy"><span class="demo-pill">THE FUTURE IS HERE ✨</span><p class="demo-eyebrow">NEXT-GEN DIGITAL EMPOWERMENT</p><h3>Unlock the power of your <b>potential.</b></h3><p class="demo-description">Transform your workflow with our revolutionary all-in-one platform designed for tomorrow's leaders.</p><button class="demo-cta">START YOUR JOURNEY <span>→</span></button><div class="demo-proof"><span>⭐ 4.9/5 RATING</span><span>🚀 10K+ HAPPY USERS</span></div></div>
-                  <div class="demo-art"><div class="demo-orb"></div><div class="demo-float float-one">AI POWERED</div><div class="demo-float float-two">100% FUTURE READY</div><div class="demo-glass">NEX<br />ORA</div></div>
-                </div>
-                <div class="demo-stats"><div><b>500%</b><span>MORE AMAZING</span></div><div><b>24/7</b><span>FUTURE READY</span></div><div><b>∞</b><span>POSSIBILITIES</span></div></div>
-              </div>
-            </div>
-            <div class="laptop-base"><span></span></div>
+            <div class="laptop-screen-frame"><div class="demo-page demo-slop" id="demo-desktop">
+              <header class="demo-nav"><span class="demo-logo">NEXORA<span>✦</span></span><nav><span>Platform</span><span>Solutions</span><span>About</span></nav><button>GET STARTED</button></header>
+              <div class="demo-hero"><div class="demo-copy"><span class="demo-pill">THE FUTURE IS HERE ✨</span><p class="demo-kicker">NEXT-GEN DIGITAL EMPOWERMENT</p><h3>Unlock the power of your <b>potential.</b></h3><p class="demo-description">Transform your workflow with our revolutionary all-in-one platform designed for tomorrow's leaders.</p><button class="demo-cta">START YOUR JOURNEY <span>→</span></button><div class="demo-proof"><span>⭐ 4.9/5 RATING</span><span>🚀 10K+ HAPPY USERS</span></div></div><div class="demo-art"><div class="demo-orb"></div><div class="demo-float float-one">AI POWERED</div><div class="demo-float float-two">100% FUTURE READY</div><div class="demo-glass">NEX<br />ORA</div></div></div>
+              <div class="demo-stats"><div><b>500%</b><span>MORE AMAZING</span></div><div><b>24/7</b><span>FUTURE READY</span></div><div><b>∞</b><span>POSSIBILITIES</span></div></div>
+            </div></div><div class="laptop-chin"><span></span></div>
           </div>
-          <div class="device device-phone">
-            <div class="phone-island"></div>
-            <div class="phone-screen"><div class="demo-page" id="demo-mobile"><div class="mobile-demo-nav"><b>NEXORA ✦</b><span>☰</span></div><span class="demo-pill">THE FUTURE IS HERE ✨</span><p class="demo-eyebrow">NEXT-GEN DIGITAL</p><h3>Unlock the power of your <b>potential.</b></h3><p class="demo-description">Transform your workflow with our revolutionary platform.</p><button class="demo-cta">START NOW →</button><div class="mobile-demo-orb"></div><div class="mobile-mini-stats"><b>500%</b><b>24/7</b></div></div></div>
-          </div>
+          <div class="device device-phone"><div class="phone-shell"><div class="phone-island"></div><div class="phone-screen"><div class="demo-page demo-slop" id="demo-mobile"><div class="mobile-demo-nav"><b>NEXORA ✦</b><span>☰</span></div><span class="demo-pill">THE FUTURE IS HERE ✨</span><p class="demo-kicker">NEXT-GEN DIGITAL</p><h3>Unlock the power of your <b>potential.</b></h3><p class="demo-description">Transform your workflow with our revolutionary platform.</p><button class="demo-cta">START NOW →</button><div class="mobile-demo-orb"></div><div class="mobile-mini-stats"><b>500%</b><b>24/7</b></div></div></div></div></div>
           <div class="cursor-swarm" id="cursor-swarm" aria-hidden="true"></div>
-          <div class="transformation-status" id="transformation-status">STATUS: A LITTLE TOO MUCH GRADIENT</div>
+          <div class="swarm-trail" id="swarm-trail" aria-hidden="true"></div>
+          <p class="transformation-status" id="transformation-status">STATUS: THE GRADIENT IS DOING TOO MUCH</p>
         </div>
-        <div class="insert-row"><button class="insert-button" id="insert-disc" type="button"><span class="insert-icon">◉</span> INSERT THE SILVER DISC <span>↗</span></button><button class="replay-button" id="replay-demo" type="button" hidden>RESTART THE DEMO ↺</button></div>
+        <div class="insert-row"><button class="insert-button" id="insert-disc" type="button"><span class="insert-icon" aria-hidden="true">◉</span> INSERT THE SILVER DISC <span class="insert-arrow">↗</span></button><button class="replay-button" id="replay-demo" type="button" hidden>RUN IT BACK ↺</button></div>
       </section>
 
       <section class="contact-section section-shell" id="contact">
-        <div class="section-topline">
-          <p class="eyebrow">04 / WHERE CAN YOU REACH OUT?</p>
-          <span class="micro-note">GOOD IDEAS START WITH A CONVERSATION</span>
-        </div>
+        <div class="section-meta section-meta-dark"><p class="eyebrow">05 / START A CONVERSATION</p><span class="meta-note">EMAIL · ENQUIRY FORM · A GOOD OLD CHAT</span></div>
         <div class="contact-layout">
-          <div class="contact-copy">
-            <p class="eyebrow">HAVE SOMETHING IN MIND?</p>
-            <h2>Let's make<br /><em>it matter.</em></h2>
-            <p>Tell us what you're building, what isn't working or what you wish existed. We'll take it from there.</p>
-            <a class="direct-email" href="mailto:hello@silverdisk.studio">hello@silverdisk.studio <span>↗</span></a>
-            <div class="contact-location">KAMPALA, UGANDA<br />WORKING EVERYWHERE</div>
-          </div>
-          <form class="contact-form" name="silverdisk-enquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-netlify-recaptcha="true" id="contact-form">
-            <input type="hidden" name="form-name" value="silverdisk-enquiry" />
+          <div class="contact-copy"><p class="eyebrow">SOMETHING ON YOUR MIND?</p><h2>Let's make<br /><em>it make sense.</em></h2><p>Tell us what feels clunky, what keeps falling through the cracks, or what you're trying to build. We'll start with the problem, not a sales pitch.</p><a class="email-link" href="mailto:hello@silverdisk.studio">hello@silverdisk.studio <span>↗</span></a><div class="contact-detail"><span>KAMPALA, UGANDA</span><span>WORKING EVERYWHERE</span></div></div>
+          <form class="contact-form" name="silver-disc-enquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-netlify-recaptcha="true" id="contact-form">
+            <input type="hidden" name="form-name" value="silver-disc-enquiry" />
             <p class="honeypot-field"><label>Leave this field empty <input type="text" name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
             <label class="form-field">YOUR NAME<input name="name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="What should we call you?" required /></label>
             <label class="form-field">EMAIL ADDRESS<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required /></label>
-            <label class="form-field">WHAT ARE YOU LOOKING TO BUILD?
-              <select name="project-type" required><option value="" disabled selected>Choose a starting point</option><option>Branding & identity</option><option>Website or digital product</option><option>Business technology / automation</option><option>Brand + technology together</option><option>Something else / not sure yet</option></select>
-            </label>
-            <label class="form-field">TELL US A LITTLE ABOUT IT<textarea name="message" rows="4" minlength="12" maxlength="4000" placeholder="The idea, the challenge, the big ambition…" required></textarea></label>
+            <label class="form-field">WHERE SHOULD WE START?<select name="project-type" required><option value="" disabled selected>Choose a starting point</option><option>Revenue & sales systems</option><option>Operations & AI automation</option><option>Brand & digital experience</option><option>Full brand-to-revenue system</option><option>Not sure yet</option></select></label>
+            <label class="form-field">WHAT'S THE SITUATION?<textarea name="message" rows="4" minlength="12" maxlength="4000" placeholder="The messy bit, the ambition, the thing that should work better…" required></textarea></label>
             <div class="captcha-wrap"><div data-netlify-recaptcha="true"></div></div>
-            <div class="form-bottom"><button type="submit" id="form-submit">SEND YOUR ENQUIRY <span>↗</span></button><p id="form-status" role="status" aria-live="polite">YOUR MESSAGE GOES DIRECTLY TO OUR INBOX.</p></div>
+            <div class="form-bottom"><button type="submit" id="form-submit">SEND THE MESSAGE <span>↗</span></button><p id="form-status" role="status" aria-live="polite">WE'LL PICK IT UP FROM HERE.</p></div>
           </form>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <a class="brand footer-brand" href="#work"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-  <rect x="3" y="3" width="58" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/>
-  <path d="M3 23h9v18H3" fill="currentColor"/>
-  <circle cx="37" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="3.2"/>
-  <circle cx="37" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="2.1"/>
-  <circle cx="37" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="2.1"/>
-  <circle cx="37" cy="32" r="2.4" fill="currentColor"/>
-  <circle cx="10" cy="11" r="2.1" fill="currentColor"/>
-</svg><span>Silver<span class="brand-light"> Disc</span></span></a>
-      <p>Business systems, revenue operations<br />and practical AI automation.</p>
-      <div class="footer-nav"><a href="#work">Work</a><a href="#services">Services</a><a href="#contact">Contact</a><a href="mailto:hello@silverdisk.studio">Email ↗</a></div>
-      <div class="footer-bottom"><span>© 2026 SILVER DISC</span><a href="#work">BACK TO THE TOP ↑</a><span>KAMPALA · EVERYWHERE</span></div>
+      <div class="footer-main"><a class="brand footer-brand" href="#top"><img src="/silver-disc-mark-white.svg" alt="" class="brand-mark" /><span>Silver Disc</span></a><p>Connected systems.<br /><em>Considered experiences.</em></p><div class="footer-division"><span>CREATIVE DIVISION</span><strong>meancore</strong><small>by Silver Disc</small></div></div>
+      <div class="footer-links"><nav><a href="#work">The work</a><a href="#services">What we do</a><a href="#approach">How we work</a><a href="#contact">Start a conversation</a></nav><span>TASTE IS A DISCIPLINE · CLARITY WINS</span></div>
+      <div class="footer-bottom"><span>© 2026 SILVER DISC</span><a href="#top">BACK TO THE TOP ↑</a><span>KAMPALA · EVERYWHERE</span></div>
     </footer>
 
     <script type="module" src="/src/main.js"></script>

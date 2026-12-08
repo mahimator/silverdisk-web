@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 840" role="img" aria-label="Silver Disc cartridge with a spinning silver platter">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4f4f4"/><stop offset=".38" stop-color="#8e8e8e"/><stop offset=".7" stop-color="#d7d7d7"/><stop offset="1" stop-color="#525252"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".36" stop-color="#888"/><stop offset=".72" stop-color="#d8d8d8"/><stop offset="1" stop-color="#626262"/></linearGradient>
+    <radialGradient id="platter" cx="32%" cy="24%" r="80%"><stop stop-color="#777"/><stop offset=".28" stop-color="#171717"/><stop offset=".62" stop-color="#5c5c5c"/><stop offset=".78" stop-color="#0b0b0b"/><stop offset="1" stop-color="#333"/></radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <ellipse cx="505" cy="740" rx="350" ry="35" fill="#000" opacity=".65" filter="url(#shadow)"/>
+  <g transform="translate(500 420) rotate(-5)">
+    <rect x="-365" y="-350" width="730" height="700" rx="52" fill="#222" stroke="#777" stroke-width="10"/>
+    <rect x="-350" y="-338" width="700" height="676" rx="42" fill="url(#shell)" stroke="#d8d8d8" stroke-width="8"/>
+    <path d="M-340 -300h110v600h-110z" fill="#555" opacity=".42"/>
+    <rect x="-265" y="-276" width="145" height="86" rx="12" fill="#101010" stroke="#444" stroke-width="8"/>
+    <g transform="translate(25 16)">
+      <circle r="278" fill="#171717" stroke="#aaa" stroke-width="18"/>
+      <circle r="258" fill="url(#platter)" stroke="#060606" stroke-width="7"/>
+      <circle r="238" fill="none" stroke="#888" stroke-width="2" opacity=".5"/>
+      <circle r="222" fill="none" stroke="#888" stroke-width="2" opacity=".25"/>
+      <circle r="194" fill="none" stroke="#ddd" stroke-width="1" opacity=".17"/>
+      <circle r="162" fill="none" stroke="#ddd" stroke-width="1" opacity=".18"/>
+      <circle r="112" fill="none" stroke="#ccc" stroke-width="2" opacity=".12"/>
+      <circle r="76" fill="#bdbdbd" stroke="#555" stroke-width="9"/>
+      <circle r="59" fill="#ddd" stroke="#777" stroke-width="8"/>
+      <circle r="34" fill="#252525" stroke="#eee" stroke-width="5"/>
+      <circle r="12" fill="#050505" stroke="#aaa" stroke-width="4"/>
+    </g>
+    <path d="M132 -288h153q45 0 55 42l15 92q5 31-22 46l-82 46-128-114z" fill="url(#steel)" stroke="#555" stroke-width="10"/>
+    <path d="M252 -240L94 -58l-50 92 99-59 151-164z" fill="url(#steel)" stroke="#444" stroke-width="9"/>
+    <circle cx="252" cy="-240" r="31" fill="#ddd" stroke="#555" stroke-width="9"/>
+    <circle cx="252" cy="-240" r="11" fill="#333" stroke="#eee" stroke-width="4"/>
+    <circle cx="111" cy="-41" r="16" fill="#bbb" stroke="#333" stroke-width="7"/>
+    <path d="M-330 -320h70v24h-70zM-330 300h70v24h-70z" fill="#333"/>
+    <g fill="#333" stroke="#bbb" stroke-width="5"><circle cx="-315" cy="-300" r="15"/><circle cx="315" cy="-300" r="15"/><circle cx="-315" cy="300" r="15"/><circle cx="315" cy="300" r="15"/></g>
+  </g>
+</svg>

@@ -1,191 +1,239 @@
-import { stories } from './stories.js';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { createDiskScene } from './diskScene.js';
+import { stories } from './stories.js';
 import './style.css';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.defaults({ ease: 'power2.out' });
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const lerp = (a, b, amount) => a + (b - a) * amount;
+const mod = (value, total) => ((value % total) + total) % total;
 
 /* -------------------------------------------------------------------------- */
-/* Opening sequence: scroll once to raise the drive, scroll again or wait 5s. */
+/* The opening: reveal the real Three.js cartridge, then send it into space.  */
 /* -------------------------------------------------------------------------- */
 const intro = $('#intro');
 const introCopy = $('#intro-copy');
-const drive = $('#drive-object');
+const diskWrap = $('#disk-canvas-wrap');
 const spaceWorld = $('#space-world');
 const asteroidField = $('#asteroid-field');
 const introState = $('#intro-state');
+const introProgress = $('#intro-progress span');
+const mainContent = $('#main-content');
 const workSection = $('#work');
-let sequenceState = 'opening';
-let launchArmed = false;
-let idleTimer = null;
-let sequenceTimeline = null;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const asteroidPositions = [
-  { left: '9%', top: '22%', rotate: -14, size: 92 },
-  { left: '21%', top: '70%', rotate: 11, size: 66 },
-  { left: '34%', top: '13%', rotate: 7, size: 58 },
-  { left: '74%', top: '19%', rotate: -9, size: 86 },
-  { left: '83%', top: '66%', rotate: 15, size: 102 },
-  { left: '59%', top: '78%', rotate: -5, size: 70 },
-  { left: '45%', top: '30%', rotate: 13, size: 52 },
-  { left: '13%', top: '47%', rotate: 4, size: 60 },
-  { left: '90%', top: '40%', rotate: -12, size: 54 },
-  { left: '66%', top: '48%', rotate: 8, size: 62 },
+let diskScene = null;
+let sequenceState = 'opening';
+let idleTimer = 0;
+let revealTimeline = null;
+let launchTimeline = null;
+let lastRevealAt = 0;
+let wheelGate = 0;
+let activeAsteroids = [];
+
+const asteroidLayout = [
+  { left: '8%', top: '19%', size: 98, rotate: -12, depth: 1 },
+  { left: '23%', top: '67%', size: 70, rotate: 9, depth: 2 },
+  { left: '36%', top: '11%', size: 68, rotate: -6, depth: 3 },
+  { left: '75%', top: '18%', size: 104, rotate: 8, depth: 2 },
+  { left: '87%', top: '66%', size: 84, rotate: -11, depth: 1 },
+  { left: '59%', top: '77%', size: 72, rotate: 7, depth: 3 },
+  { left: '47%', top: '28%', size: 58, rotate: -15, depth: 2 },
+  { left: '13%', top: '47%', size: 64, rotate: 5, depth: 1 },
+  { left: '93%', top: '42%', size: 56, rotate: 13, depth: 3 },
+  { left: '66%', top: '49%', size: 62, rotate: -5, depth: 2 },
 ];
 
-asteroidPositions.forEach((position, index) => {
-  const asteroid = document.createElement('div');
-  asteroid.className = 'asteroid';
-  const storyImage = stories.length ? stories[index % stories.length].image : '';
-  if (storyImage) asteroid.innerHTML = '<img src="' + storyImage + '" alt="" />';
-  else asteroid.innerHTML = '<span aria-hidden="true">SD</span>';
-  asteroid.style.left = position.left;
-  asteroid.style.top = position.top;
-  asteroid.style.width = `${position.size}px`;
-  asteroid.style.transform = `rotate(${position.rotate}deg) translateZ(${(index % 4) * 80}px)`;
-  asteroidField.append(asteroid);
-});
+function buildAsteroids() {
+  if (!asteroidField || !stories.length) return;
+  asteroidLayout.forEach((item, index) => {
+    const asteroid = document.createElement('div');
+    asteroid.className = 'asteroid';
+    asteroid.innerHTML = `<img src="${stories[index % stories.length].image}" alt="" />`;
+    asteroid.style.left = item.left;
+    asteroid.style.top = item.top;
+    asteroid.style.width = `${item.size}px`;
+    asteroid.dataset.depth = String(item.depth);
+    asteroid.style.transform = `rotate(${item.rotate}deg) translateZ(${item.depth * 55}px)`;
+    asteroidField.append(asteroid);
+    activeAsteroids.push(asteroid);
+  });
+}
 
-function onDownIntent() {
-  if (sequenceState === 'opening') {
-    revealDrive();
-    return;
-  }
-  if (sequenceState === 'drive' && launchArmed) {
-    launchDrive();
+function clearIdleTimer() {
+  window.clearTimeout(idleTimer);
+  idleTimer = 0;
+  gsap.to(introProgress, { width: '0%', duration: .18, overwrite: true });
+}
+
+function armIdleLaunch() {
+  clearIdleTimer();
+  if (sequenceState !== 'drive') return;
+  if (reducedMotion) {
+    idleTimer = window.setTimeout(launchDrive, 900);
+    gsap.to(introProgress, { width: '100%', duration: .9, ease: 'none' });
+  } else {
+    idleTimer = window.setTimeout(launchDrive, 5000);
+    gsap.to(introProgress, { width: '100%', duration: 5, ease: 'none' });
   }
 }
 
 function revealDrive() {
   if (sequenceState !== 'opening') return;
   sequenceState = 'revealing';
+  lastRevealAt = performance.now();
+  wheelGate = lastRevealAt + 850;
   introState.textContent = 'DISC / RISING';
+  $('#raise-disc')?.setAttribute('aria-label', 'The Silver Disc is rising');
 
-  gsap.set(drive, {
-    xPercent: -50,
-    yPercent: 105,
-    rotationX: 18,
-    rotationY: -13,
-    rotationZ: -3,
-    scale: 0.72,
-    opacity: 0,
-  });
+  if (!diskScene && !diskWrap.dataset.webglUnavailable) {
+    try {
+      diskScene = createDiskScene(diskWrap, {
+        onDragStart: clearIdleTimer,
+        onDragEnd: () => armIdleLaunch(),
+      });
+      diskScene.model.position.set(0, -2.55, 0);
+    } catch (error) {
+      console.error('The interactive cartridge could not start; showing the supplied render instead.', error);
+      diskWrap.dataset.webglUnavailable = 'true';
+      $('#disk-fallback')?.classList.add('is-visible');
+    }
+  }
 
-  const reveal = gsap.timeline({
+  diskWrap.classList.add('is-interactive');
+  diskScene?.setInteractive(false);
+  diskScene?.setShutterOpen(false);
+  gsap.set(diskWrap, { autoAlpha: 1, xPercent: -50, yPercent: 105, scale: .86, rotation: -2 });
+  gsap.set(introCopy, { y: 0, autoAlpha: 1 });
+
+  revealTimeline = gsap.timeline({
     onComplete: () => {
       sequenceState = 'drive';
-      launchArmed = true;
-      introState.textContent = 'SCROLL AGAIN OR WAIT';
-      idleTimer = window.setTimeout(launchDrive, 5000);
+      introState.textContent = 'SCROLL AGAIN OR LET IT GO';
+      diskScene?.setInteractive(true);
+      armIdleLaunch();
     },
   });
-
-  reveal.to(introCopy, { y: -35, opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 0);
-  reveal.to(drive, {
-    yPercent: -50,
-    rotationX: 0,
-    rotationY: -5,
-    rotationZ: 0,
-    scale: 0.92,
-    opacity: 1,
-    duration: 1.45,
-    ease: 'expo.out',
-  }, 0.08);
+  revealTimeline.to(introCopy, { y: -28, autoAlpha: 0, duration: .62, ease: 'power2.inOut' }, 0);
+  revealTimeline.to(diskWrap, { yPercent: -50, scale: 1, rotation: 0, duration: reducedMotion ? .55 : 1.42, ease: 'expo.out' }, .04);
+  revealTimeline.to(diskScene.model.position, { y: 0, duration: reducedMotion ? .55 : 1.42, ease: 'expo.out' }, .04);
+  revealTimeline.fromTo('.intro-grid', { autoAlpha: .08 }, { autoAlpha: .28, duration: 1.2 }, .1);
 }
 
-function positionRotation(index) {
-  return index % 2 ? 18 : -18;
+function finishIntro() {
+  if (sequenceState === 'complete') return;
+  sequenceState = 'complete';
+  diskScene?.dispose();
+  diskScene = null;
+  diskWrap.remove();
+  gsap.to(intro, {
+    autoAlpha: 0,
+    duration: .55,
+    ease: 'power2.inOut',
+    onComplete: () => {
+      intro.remove();
+      document.body.classList.remove('intro-locked');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      mainContent.setAttribute('aria-hidden', 'false');
+    },
+  });
 }
 
 function launchDrive() {
   if (sequenceState !== 'drive') return;
+  clearIdleTimer();
   sequenceState = 'launching';
-  launchArmed = false;
-  window.clearTimeout(idleTimer);
   introState.textContent = 'ACCELERATING';
+  diskScene?.setInteractive(false);
+  diskScene?.setShutterOpen(true);
 
-  const asteroids = $$('.asteroid', asteroidField);
   const width = window.innerWidth;
   const height = window.innerHeight;
   const flight = gsap.timeline({ onComplete: finishIntro });
-  sequenceTimeline = flight;
+  launchTimeline = flight;
 
-  flight.to(spaceWorld, { opacity: 1, duration: 0.35, ease: 'power1.out' }, 0);
-  flight.to('.warp-lines', { opacity: 0.92, scale: 1.45, duration: 1.75, ease: 'power3.in' }, 0.06);
-  flight.to('.space-stars', { scale: 1.7, opacity: 1, duration: 1.65, ease: 'power3.in' }, 0.05);
-  flight.to('#flight-caption', { opacity: 1, duration: 0.25 }, 0.5);
-  flight.to('#flight-caption', { opacity: 0, duration: 0.35 }, 1.55);
-  flight.to(drive, {
-    y: -42,
-    x: 18,
-    rotationX: 155,
-    rotationY: 530,
-    rotationZ: 38,
-    scale: 0.0001,
-    opacity: 0,
-    duration: 1.85,
-    ease: 'power4.in',
-  }, 0.08);
+  flight.to(spaceWorld, { autoAlpha: 1, duration: .24 }, 0);
+  flight.to('.space-stars', { scale: 2.8, autoAlpha: 1, duration: 1.9, ease: 'power3.in' }, .02);
+  flight.to('#space-streaks', { autoAlpha: .88, scale: 2.8, rotation: 18, duration: 1.75, ease: 'power3.in' }, .02);
+  flight.to('#flight-caption', { autoAlpha: 1, duration: .22 }, .35);
+  flight.to('#flight-caption', { autoAlpha: 0, duration: .25 }, 1.3);
+  flight.to(introCopy, { y: -50, autoAlpha: 0, duration: .32 }, 0);
+  flight.to(diskWrap, { scale: .06, autoAlpha: 0, rotation: 16, duration: 1.85, ease: 'power4.in' }, .04);
+  if (diskScene) {
+    flight.to(diskScene.model.position, {
+      z: -158,
+      x: 3.2,
+      y: .9,
+      duration: 1.85,
+      ease: 'power4.in',
+    }, .04);
+    flight.to(diskScene.model.rotation, {
+      x: diskScene.model.rotation.x + Math.PI * 2.2,
+      y: diskScene.model.rotation.y + Math.PI * 5.4,
+      z: diskScene.model.rotation.z + Math.PI * 2.8,
+      duration: 1.85,
+      ease: 'power4.in',
+    }, .04);
+  }
 
-  asteroids.forEach((asteroid, index) => {
-    const dx = (parseFloat(asteroid.style.left) / 100 - 0.5) * width;
-    const dy = (parseFloat(asteroid.style.top) / 100 - 0.5) * height;
-    const length = 1.6 + (index % 3) * 0.12;
-    gsap.set(asteroid, { x: 0, y: 0, scale: 0.36, opacity: 0, rotation: (index % 2 ? -18 : 18) });
-    const startAt = 0.02 + index * 0.035;
-    flight.fromTo(asteroid, { opacity: 0, scale: 0.36, x: 0, y: 0 }, {
-      opacity: 0.95, scale: 0.8, rotation: positionRotation(index), duration: 0.24, ease: 'power1.out',
+  activeAsteroids.forEach((asteroid, index) => {
+    const rectX = (parseFloat(asteroid.style.left) / 100 - .5) * width;
+    const rectY = (parseFloat(asteroid.style.top) / 100 - .5) * height;
+    const startAt = .03 + index * .045;
+    const drift = index % 2 ? -1 : 1;
+    gsap.set(asteroid, { x: 0, y: 0, scale: .25, autoAlpha: 0, rotation: drift * 10 });
+    flight.fromTo(asteroid, { autoAlpha: 0, scale: .25, x: 0, y: 0 }, {
+      autoAlpha: 1, scale: .86, duration: .24, ease: 'power1.out',
     }, startAt);
     flight.to(asteroid, {
-      x: dx * 1.9 + (index % 2 ? -130 : 130),
-      y: dy * 1.9 + (index % 3 ? 90 : -90),
-      scale: 0.08,
-      opacity: 0,
-      rotation: (index % 2 ? -100 : 100),
-      duration: length,
+      x: rectX * 2.05 + drift * 160,
+      y: rectY * 2.05 + (index % 3 === 0 ? -110 : 110),
+      scale: .08,
+      autoAlpha: 0,
+      rotation: drift * 85,
+      duration: 1.35 + (index % 3) * .12,
       ease: 'power3.in',
-    }, startAt + 0.2);
+    }, startAt + .18);
   });
+
+  flight.to(introState, { autoAlpha: 0, duration: .2 }, 1.3);
+  flight.to(introProgress, { width: '100%', duration: 1.4, ease: 'power2.in' }, .12);
 }
 
-function finishIntro() {
-  drive.remove();
-  sequenceState = 'complete';
-  gsap.to(intro, {
-    opacity: 0,
-    duration: 0.55,
-    ease: 'power2.inOut',
-    onComplete: () => {
-      intro.remove();
-      document.body.classList.remove('sequence-lock');
-      window.scrollTo({ top: Math.max(0, workSection.offsetTop - 82), behavior: 'instant' });
-      ScrollTrigger.refresh();
-    },
-  });
-}
-
-function skipIntro(targetId) {
+function skipIntro() {
   if (sequenceState === 'complete') return;
-  window.clearTimeout(idleTimer);
-  sequenceTimeline?.kill();
+  clearIdleTimer();
+  revealTimeline?.kill();
+  launchTimeline?.kill();
   sequenceState = 'complete';
+  diskScene?.dispose();
+  diskScene = null;
+  document.body.classList.remove('intro-locked');
   intro.remove();
-  document.body.classList.remove('sequence-lock');
-  const target = targetId ? document.getElementById(targetId) : workSection;
-  window.setTimeout(() => {
-    ScrollTrigger.refresh();
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 50);
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
+
+function onDownIntent() {
+  if (sequenceState === 'opening') revealDrive();
+  else if (sequenceState === 'drive' && performance.now() > wheelGate) launchDrive();
+}
+
+$('#raise-disc')?.addEventListener('click', onDownIntent);
+$('#skip-intro')?.addEventListener('click', skipIntro);
+buildAsteroids();
 
 window.addEventListener('wheel', (event) => {
   if (sequenceState === 'complete') return;
-  if (event.deltaY > 0) {
+  if (event.deltaY > 5) {
     event.preventDefault();
     onDownIntent();
+  } else if (event.deltaY < -5 && sequenceState === 'drive') {
+    event.preventDefault();
+    clearIdleTimer();
+    armIdleLaunch();
   }
 }, { passive: false });
 
@@ -200,6 +248,10 @@ window.addEventListener('touchmove', (event) => {
     event.preventDefault();
     touchStartY = currentY;
     onDownIntent();
+  } else if (currentY - touchStartY > 12 && sequenceState === 'drive') {
+    event.preventDefault();
+    clearIdleTimer();
+    armIdleLaunch();
   }
 }, { passive: false });
 
@@ -211,14 +263,14 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-/* -------------------------------------------------------------------------- */
-/* Curved client-story cylinder. Each card is a set of vertical image strips. */
-/* -------------------------------------------------------------------------- */
+window.addEventListener('resize', () => diskScene?.resize());
 
+/* -------------------------------------------------------------------------- */
+/* Story cylinder: the image is curved from twenty independently rotated strips. */
+/* -------------------------------------------------------------------------- */
 const stage = $('#story-stage');
 const pivot = $('#story-pivot');
-const emptyStories = $('#stories-empty');
-const counter = $('#story-counter');
+const storyCounter = $('#story-counter');
 const backdrop = $('#expanded-backdrop');
 const expandedCard = $('#expanded-card');
 const expandedVisual = $('.expanded-visual', expandedCard);
@@ -230,54 +282,45 @@ const SLICES_PER_CARD = 20;
 const storyCards = [];
 const storyCount = stories.length;
 const SLOT_ANGLE = storyCount ? 360 / storyCount : 0;
-
 let radius = 600;
-let cardWidth = 480;
-let cardHeight = 270;
-let cardArcAngle = 0;
+let cardWidth = 460;
+let cardHeight = 280;
+let cardArcAngle = 42;
 let currentAngle = 0;
 let targetAngle = 0;
 let isDragging = false;
 let dragDistance = 0;
-let startX = 0;
+let dragStartX = 0;
 let dragStartAngle = 0;
 let pressedCardIndex = null;
 let hoveredCardIndex = null;
 let isModalOpen = false;
-let activeAnimation = null;
-let activeFlightStrips = [];
-let activeSourceGroup = null;
-let activeSourceRects = [];
-let activeStoryIndex = null;
+let currentModalIndex = null;
+let sourceCardGroup = null;
+let sourceRects = [];
+let flightStrips = [];
+let modalAnimation = null;
+let lastFocusedCard = null;
 
-const lerp = (a, b, t) => a + (b - a) * t;
 const normalizeAngle = (degrees) => ((((degrees + 180) % 360) + 360) % 360) - 180;
-const make = (tag, className, textValue) => {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (textValue !== undefined) element.textContent = textValue;
-  return element;
+const make = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 };
 
 function buildStoryCards() {
-  if (!stories.length) {
-    emptyStories.hidden = false;
-    counter.textContent = '00 / 00';
-    return;
-  }
-
-  emptyStories.hidden = true;
-  stories.forEach((story, cardIndex) => {
+  stories.forEach((story, index) => {
     const group = make('div', 'card-group');
-    group.dataset.cardIndex = String(cardIndex);
+    group.dataset.cardIndex = String(index);
     const strips = [];
-
     for (let sliceIndex = 0; sliceIndex < SLICES_PER_CARD; sliceIndex += 1) {
       const strip = make('div', 'card-strip');
       if (sliceIndex === 0) strip.classList.add('is-first');
       if (sliceIndex === SLICES_PER_CARD - 1) strip.classList.add('is-last');
       const inner = make('div', 'card-strip-inner');
-      if (story.image) inner.style.backgroundImage = 'url("' + story.image + '")';
+      inner.style.backgroundImage = `url("${story.image}")`;
       const shade = make('div', 'strip-shade');
       strip.append(inner, shade);
       group.append(strip);
@@ -285,105 +328,95 @@ function buildStoryCards() {
     }
 
     const overlay = make('div', 'card-overlay-center');
-    overlay.dataset.cardIndex = String(cardIndex);
+    overlay.dataset.cardIndex = String(index);
     overlay.setAttribute('role', 'button');
     overlay.setAttribute('tabindex', '0');
-    overlay.setAttribute('aria-label', 'Open case study: ' + story.title);
-    const badge = make('span', 'card-badge', story.badge || 'CLIENT STORY');
+    overlay.setAttribute('aria-label', `Open ${story.title}`);
+    const badge = make('span', 'card-badge', story.category);
     const caption = make('div', 'card-caption');
-    caption.append(
-      make('h3', 'card-title', story.title),
-      make('span', 'card-tags', story.tags || '')
-    );
+    caption.append(make('h3', 'card-title', story.title), make('span', 'card-tags', story.tags));
     overlay.append(badge, caption);
     group.append(overlay);
     pivot.append(group);
-
-    storyCards.push({ group, strips, overlay, cardIndex, story });
+    storyCards.push({ group, strips, overlay, cardIndex: index, story });
   });
-
-  updateGeometry();
+  updateStoryGeometry();
   renderCylinder();
 }
 
-function updateGeometry() {
+function updateStoryGeometry() {
   if (!storyCards.length) return;
-
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-  radius = Math.max(280, Math.min(760, viewportWidth * 0.43));
-  cardArcAngle = SLOT_ANGLE * 0.92;
-  const arcRadians = (cardArcAngle * Math.PI) / 180;
+  const width = stage.clientWidth || window.innerWidth;
+  const height = stage.clientHeight || window.innerHeight;
+  radius = clamp(width * .43, 340, 630);
+  cardArcAngle = Math.min(SLOT_ANGLE * .82, 42);
+  const arcRadians = cardArcAngle * Math.PI / 180;
   cardWidth = radius * arcRadians;
-  cardHeight = Math.min(cardWidth * 0.56, viewportHeight * 0.44);
-  const sliceArcRadians = arcRadians / SLICES_PER_CARD;
-  const sliceWidth = radius * sliceArcRadians + 0.9;
+  if (width < 760) cardWidth = Math.min(cardWidth, width * .76);
+  cardHeight = Math.min(cardWidth * .62, height * .47);
+  const sliceArc = (cardWidth / radius) / SLICES_PER_CARD;
+  const sliceWidth = radius * sliceArc + .9;
 
   storyCards.forEach(({ strips, overlay }) => {
     strips.forEach(({ strip, inner, sliceIndex }) => {
-      strip.style.width = sliceWidth + 'px';
-      strip.style.height = cardHeight + 'px';
-      strip.style.marginLeft = (-sliceWidth / 2) + 'px';
-      strip.style.marginTop = (-cardHeight / 2) + 'px';
-      inner.style.width = cardWidth + 'px';
-      inner.style.left = (-sliceIndex * (cardWidth / SLICES_PER_CARD)) + 'px';
+      strip.style.width = `${sliceWidth}px`;
+      strip.style.height = `${cardHeight}px`;
+      strip.style.marginLeft = `${-sliceWidth / 2}px`;
+      strip.style.marginTop = `${-cardHeight / 2}px`;
+      inner.style.width = `${cardWidth}px`;
+      inner.style.left = `${-sliceIndex * (cardWidth / SLICES_PER_CARD)}px`;
     });
-
-    overlay.style.width = cardWidth + 'px';
-    overlay.style.height = cardHeight + 'px';
-    overlay.style.marginLeft = (-cardWidth / 2) + 'px';
-    overlay.style.marginTop = (-cardHeight / 2) + 'px';
+    overlay.style.width = `${cardWidth}px`;
+    overlay.style.height = `${cardHeight}px`;
+    overlay.style.marginLeft = `${-cardWidth / 2}px`;
+    overlay.style.marginTop = `${-cardHeight / 2}px`;
   });
 }
 
 function renderCylinder() {
   if (!storyCards.length || isModalOpen) return;
+  currentAngle = lerp(currentAngle, targetAngle, isDragging ? .2 : .085);
+  pivot.style.transform = `translateZ(${-radius * .88}px)`;
+  const activeIndex = mod(Math.round(currentAngle / SLOT_ANGLE), storyCount);
+  storyCounter.innerHTML = `${String(activeIndex + 1).padStart(2, '0')} <i>/</i> ${String(storyCount).padStart(2, '0')}`;
+  const sliceStep = cardArcAngle / SLICES_PER_CARD;
 
-  currentAngle = lerp(currentAngle, targetAngle, isDragging ? 0.18 : 0.085);
-  pivot.style.transform = 'translateZ(' + (-radius * 0.88) + 'px)';
-
-  const nearestSlot = ((Math.round(currentAngle / SLOT_ANGLE) % storyCount) + storyCount) % storyCount;
-  counter.textContent = String(nearestSlot + 1).padStart(2, '0') + ' / ' + String(storyCount).padStart(2, '0');
-
-  const sliceStepDegrees = cardArcAngle / SLICES_PER_CARD;
   storyCards.forEach(({ group, strips, overlay, cardIndex }) => {
     const centerAngle = normalizeAngle(cardIndex * SLOT_ANGLE - currentAngle);
-    if (Math.abs(centerAngle) > 108) {
+    if (Math.abs(centerAngle) > 110) {
       group.style.display = 'none';
       return;
     }
     group.style.display = 'block';
-
-    const isHovered = hoveredCardIndex === cardIndex && !isDragging;
-    const radialOffset = isHovered ? radius + 28 : radius;
-    overlay.style.transform = 'rotateY(' + centerAngle + 'deg) translateZ(' + (radialOffset + 1) + 'px)';
-    overlay.style.opacity = String(Math.max(0, 1 - Math.pow(Math.abs(centerAngle) / 92, 2.4)));
+    const activeHover = hoveredCardIndex === cardIndex && !isDragging;
+    const radialOffset = activeHover ? radius + 25 : radius;
+    overlay.style.transform = `rotateY(${centerAngle}deg) translateZ(${radialOffset + 1}px)`;
+    overlay.style.opacity = String(Math.max(0, 1 - Math.pow(Math.abs(centerAngle) / 100, 2.2)));
 
     strips.forEach(({ strip, shade, sliceIndex }) => {
-      const offset = (sliceIndex - (SLICES_PER_CARD - 1) / 2) * sliceStepDegrees;
-      const theta = centerAngle + offset;
-      const absTheta = Math.abs(theta);
-      if (absTheta > 92) {
+      const offset = (sliceIndex - (SLICES_PER_CARD - 1) / 2) * sliceStep;
+      const angle = centerAngle + offset;
+      const abs = Math.abs(angle);
+      if (abs > 93) {
         strip.style.visibility = 'hidden';
       } else {
         strip.style.visibility = 'visible';
-        strip.style.transform = 'rotateY(' + theta + 'deg) translateZ(' + radialOffset + 'px)';
-        shade.style.opacity = String(Math.pow(Math.min(1, absTheta / 90), 1.7) * 0.72);
+        strip.style.transform = `rotateY(${angle}deg) translateZ(${radialOffset}px)`;
+        shade.style.opacity = String(Math.pow(Math.min(1, abs / 90), 1.65) * .72);
       }
     });
   });
-
   requestAnimationFrame(renderCylinder);
 }
 
 function stepStory(direction) {
   if (isModalOpen || !storyCards.length) return;
-  const currentSlot = Math.round(targetAngle / SLOT_ANGLE);
-  targetAngle = (currentSlot + direction) * SLOT_ANGLE;
+  const activeSlot = Math.round(targetAngle / SLOT_ANGLE);
+  targetAngle = (activeSlot + direction) * SLOT_ANGLE;
 }
 
-function fillExpandedStory(story) {
-  $('#expanded-badge').textContent = story.badge || 'CLIENT STORY';
+function fillStoryModal(story) {
+  $('#expanded-badge').textContent = story.badge || 'FIELD NOTE';
   $('#expanded-title').textContent = story.title || '';
   $('#expanded-summary').textContent = story.summary || '';
   $('#expanded-challenge').textContent = story.challenge || '';
@@ -391,53 +424,34 @@ function fillExpandedStory(story) {
   $('#expanded-impact').textContent = story.impact || '';
   $('#expanded-tags').textContent = story.tags || '';
   expandedImage.src = story.image || '';
-  expandedImage.alt = story.imageAlt || story.title || 'Client story visual';
-
-  const quote = $('#expanded-quote');
-  const quoteBy = $('#expanded-quote-by');
-  quote.hidden = !story.quote;
-  quote.textContent = story.quote ? '“' + story.quote + '”' : '';
-  quoteBy.textContent = story.quoteBy || '';
-
-  const metrics = story.metrics || [];
-  let metricNode = $('#expanded-metrics');
-  if (metricNode) metricNode.remove();
-  if (metrics.length) {
-    metricNode = make('div', 'expanded-metrics');
-    metrics.forEach((metric) => {
-      const box = make('div', 'metric-box');
-      box.append(make('span', 'metric-label', metric.label), make('strong', 'metric-value', metric.value));
-      metricNode.append(box);
-    });
-    $('.expanded-columns').after(metricNode);
-  }
+  expandedImage.alt = story.imageAlt || story.title || '';
 }
 
-function makeFlightStrips(sourceCard) {
-  const cloneStrips = [];
-  sourceCard.strips.forEach(({ strip, inner, sliceIndex }) => {
+function createFlightStrips(source) {
+  const clones = [];
+  source.strips.forEach(({ inner, sliceIndex, strip }) => {
     const rect = strip.getBoundingClientRect();
     const clone = make('div', 'flight-strip');
-    clone.style.left = rect.left + 'px';
-    clone.style.top = rect.top + 'px';
-    clone.style.width = rect.width + 'px';
-    clone.style.height = rect.height + 'px';
-    clone.style.backgroundColor = getComputedStyle(strip).backgroundColor;
+    clone.style.left = `${rect.left}px`;
+    clone.style.top = `${rect.top}px`;
+    clone.style.width = `${rect.width}px`;
+    clone.style.height = `${rect.height}px`;
     clone.style.backgroundImage = inner.style.backgroundImage;
-    clone.style.backgroundSize = cardWidth + 'px ' + cardHeight + 'px';
-    clone.style.backgroundPosition = (-sliceIndex * (cardWidth / SLICES_PER_CARD)) + 'px 0px';
+    clone.style.backgroundSize = `${cardWidth}px ${cardHeight}px`;
+    clone.style.backgroundPosition = `${-sliceIndex * (cardWidth / SLICES_PER_CARD)}px 0px`;
     document.body.append(clone);
-    cloneStrips.push(clone);
+    clones.push(clone);
   });
-  return cloneStrips;
+  return clones;
 }
 
-function targetStripRects() {
+function destinationStripRects() {
   const rect = expandedVisual.getBoundingClientRect();
-  return Array.from({ length: SLICES_PER_CARD }, (_, sliceIndex) => ({
-    left: rect.left + (rect.width / SLICES_PER_CARD) * sliceIndex,
+  const sliceWidth = rect.width / SLICES_PER_CARD;
+  return Array.from({ length: SLICES_PER_CARD }, (_, index) => ({
+    left: rect.left + index * sliceWidth,
     top: rect.top,
-    width: rect.width / SLICES_PER_CARD + 0.5,
+    width: sliceWidth + .6,
     height: rect.height,
   }));
 }
@@ -445,78 +459,73 @@ function targetStripRects() {
 function openStoryAt(index) {
   if (isModalOpen || !storyCards[index]) return;
   targetAngle = index * SLOT_ANGLE;
-
-  const alignAndOpen = () => {
-    if (Math.abs(normalizeAngle(index * SLOT_ANGLE - currentAngle)) > 0.35) {
-      requestAnimationFrame(alignAndOpen);
+  const align = () => {
+    if (Math.abs(normalizeAngle(index * SLOT_ANGLE - currentAngle)) > .35) {
+      requestAnimationFrame(align);
       return;
     }
     openStoryModal(index);
   };
-  requestAnimationFrame(alignAndOpen);
+  requestAnimationFrame(align);
 }
 
 function openStoryModal(index) {
-  const sourceCard = storyCards[index];
-  const story = sourceCard.story;
-  if (!sourceCard || !story) return;
-
+  const source = storyCards[index];
+  if (!source) return;
   isModalOpen = true;
-  activeStoryIndex = index;
-  activeSourceGroup = sourceCard.group;
-  activeSourceRects = sourceCard.strips.map(({ strip }) => {
+  currentModalIndex = index;
+  sourceCardGroup = source.group;
+  lastFocusedCard = source.overlay;
+  sourceRects = source.strips.map(({ strip }) => {
     const rect = strip.getBoundingClientRect();
     return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
   });
-
-  fillExpandedStory(story);
+  fillStoryModal(source.story);
   backdrop.classList.add('is-open');
   backdrop.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('is-expanded');
-  gsap.set(expandedContent, { autoAlpha: 0, y: 18 });
+  document.body.classList.add('modal-open');
+  gsap.set(backdrop, { autoAlpha: 0 });
   gsap.set(expandedImage, { autoAlpha: 0 });
-  activeSourceGroup.style.visibility = 'hidden';
+  gsap.set(expandedContent, { autoAlpha: 0, y: 15 });
+  sourceCardGroup.style.visibility = 'hidden';
 
-  const flightStrips = makeFlightStrips(sourceCard);
-  activeFlightStrips = flightStrips;
-  const destinationRects = targetStripRects();
-
-  gsap.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power1.out' });
-  activeAnimation = gsap.to(flightStrips, {
-    left: (i) => destinationRects[i].left,
-    top: (i) => destinationRects[i].top,
-    width: (i) => destinationRects[i].width,
-    height: (i) => destinationRects[i].height,
-    backgroundSize: () => expandedVisual.getBoundingClientRect().width + 'px ' + expandedVisual.getBoundingClientRect().height + 'px',
-    backgroundPosition: (i) => (-i * (expandedVisual.getBoundingClientRect().width / SLICES_PER_CARD)) + 'px 0px',
-    duration: 0.82,
-    stagger: 0.006,
+  flightStrips = createFlightStrips(source);
+  const destinations = destinationStripRects();
+  gsap.to(backdrop, { autoAlpha: 1, duration: .26, ease: 'power1.out' });
+  modalAnimation = gsap.to(flightStrips, {
+    left: (i) => destinations[i].left,
+    top: (i) => destinations[i].top,
+    width: (i) => destinations[i].width,
+    height: (i) => destinations[i].height,
+    backgroundSize: () => `${expandedVisual.clientWidth}px ${expandedVisual.clientHeight}px`,
+    backgroundPosition: (i) => `${-i * (expandedVisual.clientWidth / SLICES_PER_CARD)}px 0px`,
+    duration: .82,
+    stagger: .005,
     ease: 'power3.inOut',
     onComplete: () => {
-      gsap.to(expandedImage, { autoAlpha: 1, duration: 0.16 });
-      gsap.to(expandedContent, { autoAlpha: 1, y: 0, duration: 0.42, ease: 'power2.out' });
       flightStrips.forEach((strip) => strip.remove());
-      activeFlightStrips = [];
-      activeAnimation = null;
+      flightStrips = [];
+      gsap.to(expandedImage, { autoAlpha: 1, duration: .16 });
+      gsap.to(expandedContent, { autoAlpha: 1, y: 0, duration: .42, ease: 'power2.out' });
+      closeExpanded.focus({ preventScroll: true });
     },
   });
 }
 
-function makeModalFlightStrips() {
+function createModalFlightStrips() {
   const rect = expandedVisual.getBoundingClientRect();
-  const story = stories[activeStoryIndex];
+  const story = stories[currentModalIndex];
+  const sliceWidth = rect.width / SLICES_PER_CARD;
   const clones = [];
-  for (let sliceIndex = 0; sliceIndex < SLICES_PER_CARD; sliceIndex += 1) {
+  for (let index = 0; index < SLICES_PER_CARD; index += 1) {
     const clone = make('div', 'flight-strip');
-    const sliceWidth = rect.width / SLICES_PER_CARD;
-    clone.style.left = (rect.left + sliceIndex * sliceWidth) + 'px';
-    clone.style.top = rect.top + 'px';
-    clone.style.width = (sliceWidth + 0.5) + 'px';
-    clone.style.height = rect.height + 'px';
-    clone.style.backgroundColor = '#f4f4f4';
-    clone.style.backgroundImage = story.image ? 'url("' + story.image + '")' : 'none';
-    clone.style.backgroundSize = rect.width + 'px ' + rect.height + 'px';
-    clone.style.backgroundPosition = (-sliceIndex * sliceWidth) + 'px 0px';
+    clone.style.left = `${rect.left + index * sliceWidth}px`;
+    clone.style.top = `${rect.top}px`;
+    clone.style.width = `${sliceWidth + .6}px`;
+    clone.style.height = `${rect.height}px`;
+    clone.style.backgroundImage = `url("${story.image}")`;
+    clone.style.backgroundSize = `${rect.width}px ${rect.height}px`;
+    clone.style.backgroundPosition = `${-index * sliceWidth}px 0px`;
     document.body.append(clone);
     clones.push(clone);
   }
@@ -524,44 +533,45 @@ function makeModalFlightStrips() {
 }
 
 function closeStoryModal() {
-  if (!isModalOpen || !activeSourceGroup || !activeSourceRects.length) return;
-  activeAnimation?.kill();
-  const returnStrips = activeFlightStrips.length ? activeFlightStrips : makeModalFlightStrips();
-  activeFlightStrips = returnStrips;
-  const sourceRects = activeSourceRects;
-  gsap.to(expandedContent, { autoAlpha: 0, y: 12, duration: 0.16 });
-  gsap.to(expandedImage, { autoAlpha: 0, duration: 0.16 });
-  activeAnimation = gsap.to(returnStrips, {
+  if (!isModalOpen || !sourceCardGroup || !sourceRects.length) return;
+  modalAnimation?.kill();
+  const returnStrips = flightStrips.length ? flightStrips : createModalFlightStrips();
+  flightStrips = returnStrips;
+  gsap.to(expandedContent, { autoAlpha: 0, y: 12, duration: .16 });
+  gsap.to(expandedImage, { autoAlpha: 0, duration: .16 });
+  modalAnimation = gsap.to(returnStrips, {
     left: (i) => sourceRects[i].left,
     top: (i) => sourceRects[i].top,
     width: (i) => sourceRects[i].width,
     height: (i) => sourceRects[i].height,
-    backgroundSize: cardWidth + 'px ' + cardHeight + 'px',
-    backgroundPosition: (i) => (-i * (cardWidth / SLICES_PER_CARD)) + 'px 0px',
-    duration: 0.68,
-    stagger: 0.004,
+    backgroundSize: `${cardWidth}px ${cardHeight}px`,
+    backgroundPosition: (i) => `${-i * (cardWidth / SLICES_PER_CARD)}px 0px`,
+    duration: .7,
+    stagger: .004,
     ease: 'power3.inOut',
     onComplete: () => {
       returnStrips.forEach((strip) => strip.remove());
-      activeFlightStrips = [];
-      activeSourceGroup.style.visibility = 'visible';
+      flightStrips = [];
+      sourceCardGroup.style.visibility = 'visible';
       backdrop.classList.remove('is-open');
       backdrop.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('is-expanded');
-      activeSourceGroup = null;
-      activeSourceRects = [];
-      activeStoryIndex = null;
-      isModalOpen = false;
-      activeAnimation = null;
-      renderCylinder();
+      document.body.classList.remove('modal-open');
       gsap.set(backdrop, { autoAlpha: 0 });
+      gsap.set(expandedImage, { autoAlpha: 0 });
+      gsap.set(expandedContent, { clearProps: 'all' });
+      sourceCardGroup = null;
+      sourceRects = [];
+      currentModalIndex = null;
+      isModalOpen = false;
+      lastFocusedCard?.focus({ preventScroll: true });
+      renderCylinder();
     },
   });
 }
 
 $('#story-prev').addEventListener('click', () => stepStory(-1));
 $('#story-next').addEventListener('click', () => stepStory(1));
-$('#close-expanded').addEventListener('click', closeStoryModal);
+closeExpanded.addEventListener('click', closeStoryModal);
 backdrop.addEventListener('click', (event) => {
   if (event.target === backdrop) closeStoryModal();
 });
@@ -570,302 +580,378 @@ stage.addEventListener('wheel', (event) => {
   if (isModalOpen || !storyCards.length) return;
   event.preventDefault();
   const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-  targetAngle += delta * 0.045;
+  targetAngle += delta * .045;
 }, { passive: false });
 
 stage.addEventListener('pointerdown', (event) => {
-  if (isModalOpen || event.target.closest('.nav-btn')) return;
+  if (isModalOpen || event.target.closest('.carousel-button')) return;
   isDragging = true;
   dragDistance = 0;
   hoveredCardIndex = null;
   pressedCardIndex = Number(event.target.closest('[data-card-index]')?.dataset.cardIndex ?? NaN);
   if (!Number.isFinite(pressedCardIndex)) pressedCardIndex = null;
   stage.classList.add('is-dragging');
-  startX = event.clientX;
+  dragStartX = event.clientX;
   dragStartAngle = targetAngle;
-  stage.setPointerCapture(event.pointerId);
+  stage.setPointerCapture?.(event.pointerId);
 });
 
 stage.addEventListener('pointermove', (event) => {
   if (isModalOpen) return;
   if (isDragging) {
-    const dx = event.clientX - startX;
+    const dx = event.clientX - dragStartX;
     dragDistance = Math.abs(dx);
     targetAngle = dragStartAngle - (dx / window.innerWidth) * 135;
     return;
   }
-  const cardEl = event.target.closest('[data-card-index]');
-  hoveredCardIndex = cardEl ? Number(cardEl.dataset.cardIndex) : null;
+  const card = event.target.closest('[data-card-index]');
+  hoveredCardIndex = card ? Number(card.dataset.cardIndex) : null;
 });
 
 stage.addEventListener('pointerleave', () => {
   if (!isDragging) hoveredCardIndex = null;
 });
 
-function finishStoryPointer() {
+function finishPointer() {
   if (!isDragging) return;
-  const wasClick = dragDistance < 6 && pressedCardIndex !== null;
-  const selectedIndex = pressedCardIndex;
+  const shouldOpen = dragDistance < 7 && pressedCardIndex !== null;
+  const selected = pressedCardIndex;
   isDragging = false;
   stage.classList.remove('is-dragging');
   pressedCardIndex = null;
-  if (wasClick) openStoryAt(selectedIndex);
   dragDistance = 0;
+  if (shouldOpen) openStoryAt(selected);
 }
-
-stage.addEventListener('pointerup', finishStoryPointer);
-stage.addEventListener('pointercancel', finishStoryPointer);
-
-window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && isModalOpen) {
-    closeStoryModal();
-    return;
+stage.addEventListener('pointerup', finishPointer);
+stage.addEventListener('pointercancel', finishPointer);
+stage.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    const card = event.target.closest('[data-card-index]');
+    if (card) { event.preventDefault(); openStoryAt(Number(card.dataset.cardIndex)); }
   }
-  if (isModalOpen || !storyCards.length) return;
-  if (event.key === 'ArrowRight') stepStory(1);
-  if (event.key === 'ArrowLeft') stepStory(-1);
+  if (event.key === 'ArrowRight') { event.preventDefault(); stepStory(1); }
+  if (event.key === 'ArrowLeft') { event.preventDefault(); stepStory(-1); }
+});
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && isModalOpen) closeStoryModal();
 });
 
 buildStoryCards();
-window.addEventListener('resize', updateGeometry);
-if (storyCards.length) requestAnimationFrame(renderCylinder);
-
+window.addEventListener('resize', () => {
+  if (!isModalOpen) updateStoryGeometry();
+});
 
 /* -------------------------------------------------------------------------- */
-/* Service explorer: a focused panel instead of a row of generic cards.        */
+/* Service explorer: all three pillars can be revisited in either direction.  */
 /* -------------------------------------------------------------------------- */
-const serviceContent = {
-  brand: {
-    kicker: 'INSIDE THE REVENUE ENGINE', title: 'Revenue', suffix: 'operations.',
-    description: 'Make every enquiry, follow-up and customer relationship easier to see, manage and move forward. We focus on measurable business outcomes, not a pile of software tools.',
-    glyph: 'SD',
+const pillarData = {
+  revenue: {
+    kicker: 'PILLAR A / THE REVENUE ENGINE',
+    title: 'Revenue &<br /><em>sales systems.</em>',
+    description: 'Make every enquiry easier to capture, every next step easier to follow and the whole sales picture easier to see.',
+    outcome: 'Clear ownership. Timely follow-up. A pipeline you can actually see.',
+    art: 'FOLLOW THE FLOW',
     items: [
-      ['Lead capture & qualification', 'Bring enquiries from forms, calls, messaging and other channels into one reliable intake process.'],
-      ['CRM pipeline design', 'Structure contacts, opportunities, stages, ownership and follow-up so the team can see what needs attention.'],
-      ['Missed-call recovery', 'Create a consistent response process for missed calls, with lead capture and follow-up that does not depend on someone remembering.'],
-      ['Dormant-client rebooking', 'Organise customer history and follow-up workflows to reconnect with clients who have gone quiet.'],
-      ['Revenue reporting', 'Make pipeline health, response time, follow-up activity and conversion easier to review.'],
+      ['Lead capture & CRM setup', 'Bring enquiries from forms, calls and supported messaging tools into one clean intake process. Configure contacts, pipelines, deal stages, ownership and reminders.'],
+      ['Sales & follow-up automation', 'Build practical sequences for missed-call recovery, timely follow-ups, quotation workflows and dormant-client rebooking. Keep a person in control of important conversations.'],
+      ['Sales visibility & reporting', 'Create dashboards that show lead sources, response time, pipeline movement, sales activity and conversions without turning reporting into another admin job.'],
     ],
   },
-  tech: {
-    kicker: 'SYSTEMS THAT WORK TOGETHER', title: 'Business', suffix: 'systems & AI.',
-    description: 'Connect the tools and processes a business already relies on, remove repetitive manual work and introduce practical AI only where it improves the workflow.',
-    glyph: 'SD / AI',
+  operations: {
+    kicker: 'PILLAR B / THE OPERATING ENGINE',
+    title: 'Operations &<br /><em>AI automation.</em>',
+    description: 'Remove avoidable repetition from the everyday work. Connect the tools you already use, then automate the hand-offs that keep slowing people down.',
+    outcome: 'Less duplicate work. Cleaner hand-offs. More dependable routines.',
+    art: 'MAKE THE FLOW WORK',
     items: [
-      ['Workflow audits & process design', 'Map the actual work, identify hand-off gaps and design a clearer operating process before choosing tools.'],
-      ['Business system setup', 'Configure and connect CRM, lead management, scheduling, communication and reporting systems.'],
-      ['Automation & integrations', 'Automate routine updates and hand-offs, connect systems through APIs and reduce duplicate data entry.'],
-      ['Practical AI workflows', 'Apply AI to specific tasks such as classification, drafting, summarisation and information handling with human review where needed.'],
-      ['Measurement, training & support', 'Track response time and hours saved, train the people using the system and support it after launch.'],
+      ['Business process automation', 'Automate repetitive administration, approvals, data entry, status updates and hand-offs. Start with the process, then choose an appropriate tool.'],
+      ['Tool and system integrations', 'Connect forms, spreadsheets, CRM, communication tools and other business applications where supported. Use self-hosted or lower-cost workflow stacks when they make sense.'],
+      ['Practical AI workflows', 'Introduce internal knowledge assistants and routine inquiry handling where they help. Keep human oversight for decisions, exceptions and customer-sensitive work.'],
+      ['Operational audits, SOPs & training', 'Map bottlenecks, redesign workflows, document standard operating procedures and train the team to use the system confidently.'],
     ],
   },
-  integrated: {
-    kicker: 'THE EXTERNAL BRAND EXPERIENCE', title: 'Meancore', suffix: 'by Silver Disc.',
-    description: 'A calm, decisive creative division for businesses that need a considered identity and a digital experience that carries the same point of view.',
-    glyph: 'meancore',
+  meancore: {
+    kicker: 'PILLAR C / THE EXTERNAL EXPERIENCE',
+    title: 'Brand & digital<br /><em>experience.</em>',
+    description: 'Meancore by Silver Disc shapes how a business is understood and experienced, then connects the digital front door to the systems behind it.',
+    outcome: 'A clearer point of view. A consistent identity. A useful digital experience.',
+    art: 'MAKE IT MEAN SOMETHING',
     items: [
-      ['Brand strategy & positioning', 'Clarify the audience, offer, positioning and architecture before moving into visual decisions.'],
-      ['Visual identity systems', 'Create logos, typography, colour, graphic language and practical identity guidelines.'],
-      ['Verbal identity & messaging', 'Define tone of voice, core messaging and the language used across customer touchpoints.'],
-      ['Digital experience & websites', 'Design and build considered websites and digital experiences that make the offer clear and easy to use.'],
-      ['Brand applications', 'Extend the identity across campaigns, content, packaging, presentations and other real-world applications.'],
+      ['Brand strategy & identity', 'Research, positioning, naming, visual identity systems, verbal identity, messaging and creative direction.'],
+      ['Creative & communication design', 'Graphic design, art direction, marketing collateral, packaging, editorial design and brand storytelling.'],
+      ['Advertising & marketing', 'Campaign strategy, audience research, copywriting, social content and digital advertising.'],
+      ['Commercial media production', 'Product and corporate photography, brand films, promotional videos, interviews and testimonials.'],
+      ['Motion, animation & visual effects', 'Motion graphics, 3D animation, visual effects, product visualisation and animated brand identities.'],
+      ['Websites & digital experiences', 'Conversion-focused websites, UI/UX, landing pages, interactive experiences and e-commerce interfaces. Forms and lead capture can connect directly into Silver Disc CRM and workflows.'],
     ],
   },
 };
 
-function renderService(key) {
-  const data = serviceContent[key];
-  $$('.service-tab').forEach((tab) => {
-    const active = tab.dataset.service === key;
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+const pillarTabs = $$('.pillar-tab');
+const pillarKicker = $('#pillar-kicker');
+const pillarTitle = $('#pillar-title');
+const pillarDescription = $('#pillar-description');
+const pillarOutcome = $('#pillar-outcome');
+const deliverablesList = $('#deliverables-list');
+const pillarArtNumber = $('#pillar-art-number');
+const pillarArtCaption = $('#pillar-art-caption');
+
+function renderPillar(key) {
+  const data = pillarData[key];
+  if (!data) return;
+  pillarTabs.forEach((tab) => {
+    const active = tab.dataset.pillar === key;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
   });
-  $('#service-kicker').textContent = data.kicker;
-  $('#service-title').innerHTML = `${data.title}<br /><em>${data.suffix}</em>`;
-  $('#service-description').textContent = data.description;
-  $('#visual-glyph').innerHTML = data.glyph;
-  $('#service-visual').dataset.service = key;
-  $('#service-list').innerHTML = data.items.map(([title, detail], index) => `
-    <details ${index === 0 ? 'open' : ''}>
-      <summary>${title}</summary>
-      <p>${detail}</p>
-    </details>
-  `).join('');
+  pillarKicker.textContent = data.kicker;
+  pillarTitle.innerHTML = data.title;
+  pillarDescription.textContent = data.description;
+  pillarOutcome.lastElementChild.textContent = data.outcome;
+  const number = key === 'revenue' ? '01' : key === 'operations' ? '02' : '03';
+  pillarArtNumber.textContent = number;
+  pillarArtCaption.textContent = data.art;
+  deliverablesList.replaceChildren();
+  data.items.forEach(([title, description], index) => {
+    const details = make('details', 'deliverable');
+    if (index === 0) details.open = true;
+    const summary = make('summary', '', title);
+    const body = make('p', '', description);
+    const itemIndex = make('span', 'deliverable-index', String(index + 1).padStart(2, '0'));
+    summary.prepend(itemIndex);
+    details.append(summary, body);
+    deliverablesList.append(details);
+  });
+  gsap.fromTo('.pillar-panel-intro > *, .deliverable', { y: 10, autoAlpha: .35 }, { y: 0, autoAlpha: 1, duration: .42, stagger: .035, ease: 'power2.out', overwrite: true });
+  gsap.fromTo('.art-rings', { rotation: -38, scale: .88 }, { rotation: 0, scale: 1, duration: .65, ease: 'power3.out', overwrite: true });
 }
 
-$$('.service-tab').forEach((tab) => tab.addEventListener('click', () => renderService(tab.dataset.service)));
+pillarTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => renderPillar(tab.dataset.pillar));
+  tab.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const next = mod(index + (event.key === 'ArrowRight' ? 1 : -1), pillarTabs.length);
+    pillarTabs[next].focus();
+    renderPillar(pillarTabs[next].dataset.pillar);
+  });
+});
+renderPillar('revenue');
 
 /* -------------------------------------------------------------------------- */
-/* Cursor swarm: intentionally overdesigned mock website gets rebuilt live.    */
+/* A knowingly awful website, repaired by a swarm of very particular cursors. */
 /* -------------------------------------------------------------------------- */
-const transformationStage = $('#transformation-stage');
-const cursorSwarm = $('#cursor-swarm');
+const demoDesktop = $('#demo-desktop');
+const demoMobile = $('#demo-mobile');
 const insertButton = $('#insert-disc');
 const replayButton = $('#replay-demo');
-const transformationStatus = $('#transformation-status');
+const swarm = $('#cursor-swarm');
+const transformStatus = $('#transformation-status');
+const cursorMarkup = `<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M2 1.5 21.5 17l-8.4 1.2-4.4 8.1L2 1.5Z" fill="currentColor" stroke="#000" stroke-width="1.25" stroke-linejoin="round"/></svg>`;
+let demoTransformed = false;
 let demoTimeline = null;
-let demoRebuilt = false;
+let swarmCursors = [];
 
-function makeCursor(index) {
-  const cursor = document.createElement('div');
-  cursor.className = 'cursor-agent';
-  cursor.innerHTML = `
-    <svg viewBox="0 0 20 26" aria-hidden="true"><path d="M2 1.5 17.5 15l-7.2.8-3.2 7.1L2 1.5Z" /></svg>
-    <span>SD-${String(index + 1).padStart(2, '0')}</span>
-  `;
-  cursorSwarm.append(cursor);
-  return cursor;
+function setDemoCopy(refined) {
+  const targets = [demoDesktop, demoMobile];
+  targets.forEach((demo, index) => {
+    const heading = demo.querySelector('h3');
+    const description = demo.querySelector('.demo-description');
+    const kicker = demo.querySelector('.demo-kicker');
+    if (refined) {
+      heading.innerHTML = 'Make the next step <b>obvious.</b>';
+      description.textContent = 'A clearer way to bring enquiries in, keep work moving and give your team room to do what matters.';
+      kicker.textContent = index === 0 ? 'CONNECTED BUSINESS SYSTEMS' : 'LESS MANUAL WORK';
+      const stats = demo.querySelectorAll('.demo-stats span, .mobile-mini-stats b');
+      stats.forEach((item, statIndex) => {
+        const copy = ['CLEAR OWNERSHIP', 'FEWER HAND-OFFS', 'BETTER VISIBILITY'];
+        item.textContent = index === 0 ? copy[statIndex] : ['CLEAR', 'CONNECTED'][statIndex];
+      });
+      const cta = demo.querySelector('.demo-cta');
+      if (cta) cta.innerHTML = 'SEE HOW IT WORKS <span>↗</span>';
+      const pill = demo.querySelector('.demo-pill');
+      if (pill) pill.textContent = 'BUILT AROUND YOUR BUSINESS';
+      const navButton = demo.querySelector('.demo-nav button');
+      if (navButton) navButton.textContent = 'START A CONVERSATION';
+    } else {
+      heading.innerHTML = 'Unlock the power of your <b>potential.</b>';
+      description.textContent = index === 0 ? "Transform your workflow with our revolutionary all-in-one platform designed for tomorrow's leaders." : 'Transform your workflow with our revolutionary platform.';
+      kicker.textContent = index === 0 ? 'NEXT-GEN DIGITAL EMPOWERMENT' : 'NEXT-GEN DIGITAL';
+      const stats = demo.querySelectorAll('.demo-stats span, .mobile-mini-stats b');
+      stats.forEach((item, statIndex) => {
+        const copy = ['MORE AMAZING', 'FUTURE READY', 'POSSIBILITIES'];
+        item.textContent = index === 0 ? copy[statIndex] : ['500%', '24/7'][statIndex];
+      });
+      const cta = demo.querySelector('.demo-cta');
+      if (cta) cta.innerHTML = index === 0 ? 'START YOUR JOURNEY <span>→</span>' : 'START NOW →';
+      const pill = demo.querySelector('.demo-pill');
+      if (pill) pill.textContent = 'THE FUTURE IS HERE ✨';
+      const navButton = demo.querySelector('.demo-nav button');
+      if (navButton) navButton.textContent = 'GET STARTED';
+    }
+  });
+}
+
+function createSwarm() {
+  swarm.replaceChildren();
+  swarmCursors = [];
+  for (let index = 0; index < 22; index += 1) {
+    const cursor = make('div', 'swarm-cursor');
+    cursor.innerHTML = cursorMarkup;
+    swarm.append(cursor);
+    swarmCursors.push(cursor);
+  }
 }
 
 function resetDemo() {
   demoTimeline?.kill();
-  demoRebuilt = false;
-  $('#demo-desktop').classList.remove('is-refined');
-  $('#demo-mobile').classList.remove('is-refined');
-  transformationStage.classList.remove('is-repairing');
-  cursorSwarm.innerHTML = '';
+  demoTransformed = false;
+  demoDesktop.classList.remove('demo-refined');
+  demoMobile.classList.remove('demo-refined');
+  setDemoCopy(false);
+  createSwarm();
+  gsap.set(swarmCursors, { autoAlpha: 0, x: '50%', y: '50%', scale: .7, rotation: 0 });
+  transformStatus.textContent = 'STATUS: THE GRADIENT IS DOING TOO MUCH';
   insertButton.disabled = false;
-  insertButton.innerHTML = '<span class="insert-icon">◉</span> INSERT THE SILVER DISC <span>↗</span>';
+  insertButton.hidden = false;
   replayButton.hidden = true;
-  transformationStatus.textContent = 'STATUS: A LITTLE TOO MUCH GRADIENT';
 }
 
-function runTransformation() {
-  if (demoRebuilt) return;
-  demoRebuilt = true;
+function transformDemo() {
+  if (demoTransformed) return;
+  demoTransformed = true;
   insertButton.disabled = true;
-  insertButton.textContent = 'DISC INSERTED / REBUILDING';
-  transformationStatus.textContent = 'STATUS: DISPATCHING DESIGN SWARM';
-  transformationStage.classList.add('is-repairing');
+  transformStatus.textContent = 'DEPLOYING A SMALL ARMY OF GOOD TASTE';
+  createSwarm();
 
-  const stageRect = transformationStage.getBoundingClientRect();
-  const cursors = Array.from({ length: 26 }, (_, index) => makeCursor(index));
-  const destinations = cursors.map((_, index) => ({
-    x: Math.random() * Math.max(80, stageRect.width - 40),
-    y: Math.random() * Math.max(140, stageRect.height - 90),
-  }));
-
-  cursors.forEach((cursor) => gsap.set(cursor, {
-    x: Math.random() * Math.max(80, stageRect.width),
-    y: Math.random() * Math.max(100, stageRect.height),
-    scale: 0.65 + Math.random() * 0.6,
-    opacity: 0,
-    rotation: -12 + Math.random() * 24,
-  }));
+  const stageRect = $('#device-stage').getBoundingClientRect();
+  const laptopRect = $('.laptop-screen-frame').getBoundingClientRect();
+  const phoneRect = $('.phone-screen').getBoundingClientRect();
+  const targets = swarmCursors.map((_, index) => {
+    const usePhone = index % 4 === 0;
+    const rect = usePhone ? phoneRect : laptopRect;
+    const x = rect.left - stageRect.left + rect.width * (.12 + ((index * 37) % 76) / 100);
+    const y = rect.top - stageRect.top + rect.height * (.13 + ((index * 23) % 72) / 100);
+    return { x, y };
+  });
 
   demoTimeline = gsap.timeline({
     onComplete: () => {
-      cursorSwarm.innerHTML = '';
-      transformationStage.classList.remove('is-repairing');
-      insertButton.disabled = false;
-      insertButton.textContent = 'THE SILVER DISC IS IN';
+      swarmCursors.forEach((cursor) => cursor.remove());
+      swarmCursors = [];
+      transformStatus.textContent = 'THERE. NOW THE PAGE KNOWS WHAT IT IS SAYING.';
+      insertButton.hidden = true;
       replayButton.hidden = false;
-      transformationStatus.textContent = 'STATUS: DESIGN REBUILT / SIGNAL CLEAN';
     },
   });
 
-  demoTimeline.to(cursors, { opacity: 1, duration: 0.22, stagger: 0.025, ease: 'power1.out' }, 0);
-  demoTimeline.to(cursors, {
-    x: (index) => destinations[index].x,
-    y: (index) => destinations[index].y,
-    rotation: (index) => (index % 2 ? 12 : -12),
-    duration: 0.85,
-    stagger: 0.025,
-    ease: 'power2.inOut',
-  }, 0.16);
-  demoTimeline.to(transformationStatus, { color: '#525252', duration: 0.2 }, 0.4);
-  demoTimeline.call(() => {
-    transformationStatus.textContent = 'STATUS: STRIPPING THE TEMPLATE LAYERS';
-    $('#demo-desktop').classList.add('is-refined');
-    $('#demo-mobile').classList.add('is-refined');
-  }, null, 1.05);
-  demoTimeline.to(cursors, {
-    x: (index) => destinations[index].x * 0.35 + stageRect.width * 0.3,
-    y: (index) => destinations[index].y * 0.35 + stageRect.height * 0.25,
-    scale: 0.35,
-    duration: 0.62,
-    stagger: 0.012,
-    ease: 'power3.inOut',
-  }, 1.08);
-  demoTimeline.call(() => {
-    transformationStatus.textContent = 'STATUS: REBUILDING HIERARCHY / TYPE / SPACING';
-  }, null, 1.55);
-  demoTimeline.to(cursors, { opacity: 0, scale: 0.1, duration: 0.35, stagger: 0.01, ease: 'power2.in' }, 1.85);
-  demoTimeline.to(transformationStage, { '--repair-glow': 0, duration: 0.3 }, 2.1);
+  swarmCursors.forEach((cursor, index) => {
+    const startX = $('#device-stage').clientWidth * (.47 + ((index % 5) - 2) * .015);
+    const startY = $('#device-stage').clientHeight * (.45 + ((index % 7) - 3) * .025);
+    gsap.set(cursor, { x: startX, y: startY, autoAlpha: 0, scale: .55 + (index % 4) * .1, rotation: (index % 2 ? 7 : -7) });
+    demoTimeline.to(cursor, { autoAlpha: .95, duration: .12 }, .03 + index * .018);
+    demoTimeline.to(cursor, {
+      x: targets[index].x,
+      y: targets[index].y,
+      duration: .55 + (index % 3) * .12,
+      ease: 'power3.inOut',
+    }, .08 + index * .025);
+    demoTimeline.to(cursor, { scale: .4, duration: .12, yoyo: true, repeat: 1 }, .42 + index * .02);
+    demoTimeline.to(cursor, {
+      x: targets[index].x + ((index % 2) ? -28 : 28),
+      y: targets[index].y + ((index % 3) ? 16 : -16),
+      rotation: (index % 2 ? -12 : 12),
+      duration: .32,
+      ease: 'power2.inOut',
+    }, .83 + index * .014);
+  });
+
+  demoTimeline.to('#transformation-status', { color: '#fff', duration: .25 }, .35);
+  demoTimeline.add(() => {
+    transformStatus.textContent = 'RESCUING THE HIERARCHY';
+  }, .72);
+  demoTimeline.add(() => {
+    transformStatus.textContent = 'REWRITING THE NOISE';
+    setDemoCopy(true);
+    demoDesktop.classList.add('demo-refined');
+    demoMobile.classList.add('demo-refined');
+  }, 1.18);
+  demoTimeline.to([demoDesktop, demoMobile], { scale: 1.005, duration: .2, yoyo: true, repeat: 1, ease: 'power1.inOut' }, 1.4);
+  demoTimeline.to(swarmCursors, { autoAlpha: 0, scale: .2, duration: .24, stagger: .012 }, 1.72);
+  demoTimeline.to('#transformation-status', { color: '#999', duration: .3 }, 1.75);
 }
 
-insertButton.addEventListener('click', runTransformation);
+insertButton.addEventListener('click', transformDemo);
 replayButton.addEventListener('click', resetDemo);
+createSwarm();
+gsap.set(swarmCursors, { autoAlpha: 0 });
 
 /* -------------------------------------------------------------------------- */
-/* Netlify Forms: static HTML detection + Akismet + honeypot + reCAPTCHA.       */
+/* Contact form: native Netlify capture, honeypot + managed reCAPTCHA.         */
 /* -------------------------------------------------------------------------- */
 const contactForm = $('#contact-form');
+const formStatus = $('#form-status');
+const submitButton = $('#form-submit');
+
 contactForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const status = $('#form-status');
-  const submit = $('#form-submit');
-  const formData = new FormData(contactForm);
-
-  // Netlify rejects the honeypot server-side too. Do not send a bot-filled form.
-  if (String(formData.get('bot-field') ?? '').trim()) return;
   if (!contactForm.reportValidity()) return;
+  const botField = contactForm.elements.namedItem('bot-field');
+  if (botField?.value) {
+    formStatus.textContent = 'THANK YOU. YOUR MESSAGE HAS BEEN RECEIVED.';
+    contactForm.reset();
+    return;
+  }
 
-  submit.disabled = true;
-  status.textContent = 'SENDING YOUR ENQUIRY…';
+  submitButton.disabled = true;
+  formStatus.textContent = 'SENDING YOUR MESSAGE…';
   try {
+    const payload = new URLSearchParams(new FormData(contactForm)).toString();
     const response = await fetch('/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams(formData).toString(),
+      body: payload,
     });
-    if (!response.ok) throw new Error(`Form submission returned ${response.status}`);
+    if (!response.ok) throw new Error(`Submission failed (${response.status})`);
     contactForm.reset();
-    status.textContent = 'THANK YOU. YOUR MESSAGE IS IN THE SYSTEM.';
+    formStatus.textContent = "MESSAGE SENT. WE'LL BE IN TOUCH.";
   } catch (error) {
-    console.error('Silver Disc form submission failed:', error);
-    status.textContent = 'THAT DID NOT GO THROUGH. PLEASE EMAIL HELLO@SILVER DISC.STUDIO.';
+    console.error(error);
+    formStatus.textContent = 'THAT DID NOT GO THROUGH. EMAIL US DIRECTLY INSTEAD.';
   } finally {
-    submit.disabled = false;
+    submitButton.disabled = false;
   }
 });
 
 /* -------------------------------------------------------------------------- */
-/* Navigation, mobile menu and entrance reveals.                              */
+/* Small navigation, anchor polish and in-view motion.                         */
 /* -------------------------------------------------------------------------- */
-$$('.main-nav a').forEach((link) => link.addEventListener('click', (event) => {
-  const targetId = link.getAttribute('href')?.slice(1);
-  if (sequenceState !== 'complete') {
-    event.preventDefault();
-    skipIntro(targetId);
-  }
-  $('.site-header').classList.remove('menu-open');
-  $('.menu-toggle').setAttribute('aria-expanded', 'false');
-}));
-
-$('.brand').addEventListener('click', (event) => {
-  if (sequenceState !== 'complete') {
-    event.preventDefault();
-    skipIntro('work');
-  }
-});
-
 const menuToggle = $('.menu-toggle');
+const mainNav = $('.main-nav');
 menuToggle.addEventListener('click', () => {
-  const open = $('.site-header').classList.toggle('menu-open');
+  const open = menuToggle.getAttribute('aria-expanded') !== 'true';
   menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  mainNav.classList.toggle('is-open', open);
+});
+mainNav.addEventListener('click', (event) => {
+  if (event.target.closest('a')) {
+    mainNav.classList.remove('is-open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-label', 'Open navigation');
+  }
 });
 
-const revealTargets = $$('.section-topline, .section-heading, .gallery-wrap, .service-explorer, .showcase-heading, .transformation-stage, .contact-layout');
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (!reducedMotion) {
+  const revealTargets = $$('.section-meta, .work-intro, .services-heading, .approach-heading, .transformation-heading, .contact-layout, .process-step, .package-card');
   revealTargets.forEach((element) => {
-    gsap.fromTo(element,
-      { y: 24, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, duration: 0.8, ease: 'power2.out',
-        scrollTrigger: { trigger: element, start: 'top 88%', once: true } },
-    );
+    gsap.fromTo(element, { y: 24, autoAlpha: .1 }, {
+      y: 0,
+      autoAlpha: 1,
+      duration: .68,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: element, start: 'top 88%', once: true },
+    });
   });
 }
-
-renderService('brand');
-ScrollTrigger.refresh();

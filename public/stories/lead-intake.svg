@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620">
+<rect width="1000" height="620" fill="#f4f4f4"/>
+<g stroke="#000" fill="none" stroke-width="2">
+ <path d="M60 95H940M60 525H940" stroke="#c7c7c7"/>
+ <rect x="68" y="170" width="188" height="280" rx="3"/><rect x="406" y="170" width="188" height="280" rx="3"/><rect x="744" y="170" width="188" height="280" rx="3"/>
+ <path d="M256 310H406M594 310H744" stroke-width="3"/><path d="m388 294 18 16-18 16m338-32 18 16-18 16" stroke-width="3"/>
+ <circle cx="162" cy="250" r="36"/><path d="M143 250h38m-19-19v38M130 350h64m-64 22h46"/>
+ <rect x="445" y="214" width="110" height="18"/><rect x="445" y="248" width="110" height="18"/><rect x="445" y="282" width="110" height="18"/><rect x="445" y="334" width="70" height="70"/><rect x="528" y="334" width="27" height="70"/>
+ <path d="M782 234h112M782 265h88M782 296h99"/><circle cx="801" cy="362" r="10" fill="#000"/><circle cx="838" cy="362" r="10" fill="#000"/><circle cx="875" cy="362" r="10" fill="#000"/>
+</g>
+<g fill="#000" font-family="Satoshi, sans-serif"><text x="68" y="128" font-size="22" font-weight="700" letter-spacing="3">01 / INTAKE</text><text x="68" y="475" font-size="22" font-weight="700">CHANNELS</text><text x="406" y="128" font-size="22" font-weight="700" letter-spacing="3">02 / ROUTE</text><text x="406" y="475" font-size="22" font-weight="700">ONE PIPELINE</text><text x="744" y="128" font-size="22" font-weight="700" letter-spacing="3">03 / ACT</text><text x="744" y="475" font-size="22" font-weight="700">CLEAR NEXT STEP</text><text x="68" y="565" font-size="13" fill="#525252" letter-spacing="3">FORMS · PHONE · MESSAGING · ONE VISIBLE RECORD</text></g>
+</svg>

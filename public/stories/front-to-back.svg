@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620">
+<rect width="1000" height="620" fill="#f4f4f4"/>
+<g stroke="#000" fill="none" stroke-width="2">
+ <rect x="80" y="155" width="285" height="300"/><path d="M80 195H365"/><circle cx="100" cy="175" r="4" fill="#000"/><circle cx="116" cy="175" r="4" fill="#000"/><circle cx="132" cy="175" r="4" fill="#000"/><path d="M112 247h214m-214 32h158m-158 32h190"/><rect x="112" y="352" width="100" height="62"/><path d="M238 352h88m-88 18h70m-70 18h78"/>
+ <path d="M365 305H467" stroke-width="3"/><path d="m447 287 20 18-20 18" stroke-width="3"/>
+ <rect x="467" y="225" width="160" height="160"/><path d="M497 275h100m-100 28h100m-100 28h60"/>
+ <path d="M627 305H730" stroke-width="3"/><path d="m710 287 20 18-20 18" stroke-width="3"/>
+ <rect x="730" y="155" width="190" height="300"/><path d="M755 206h140m-140 28h112m-112 28h132"/><rect x="755" y="314" width="140" height="110"/><path d="M775 395v-25l23-22 24 9 18-31 34 16"/>
+</g>
+<g fill="#000" font-family="Satoshi, sans-serif"><text x="80" y="105" font-size="22" font-weight="700" letter-spacing="3">THE PROMISE SHOULD CONNECT TO THE PROCESS</text><text x="80" y="490" font-size="18" font-weight="700">MEANCORE / DIGITAL FRONT DOOR</text><text x="467" y="420" font-size="17" font-weight="700">LEAD CAPTURE</text><text x="730" y="490" font-size="18" font-weight="700">SILVER DISC / REVENUE SYSTEM</text><text x="80" y="565" font-size="13" fill="#525252" letter-spacing="3">POSITIONING · WEBSITE · CRM · FOLLOW-UP · REPORTING</text></g>
+</svg>

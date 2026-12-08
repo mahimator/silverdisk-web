@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620">
+<rect width="1000" height="620" fill="#f4f4f4"/>
+<g stroke="#000" fill="none" stroke-width="2">
+ <path d="M80 120H920M80 520H920" stroke="#c7c7c7"/>
+ <path d="M160 300H840" stroke-width="3"/><path d="m820 282 20 18-20 18" stroke-width="3"/>
+ <circle cx="160" cy="300" r="48" fill="#fff"/><circle cx="386" cy="300" r="48" fill="#fff"/><circle cx="614" cy="300" r="48" fill="#fff"/><circle cx="840" cy="300" r="48" fill="#000"/>
+ <path d="M145 300h30m-15-15v30M369 286h34v28h-34zM376 279v-9m20 9v-9M596 289h36v24h-36zM604 283h20m-20 12h20m-20 12h13"/>
+ <path d="M827 300h26m-13-13v26" stroke="#fff"/>
+ <path d="M160 190v-38h94M386 410v45h74M614 190v-38h94M840 410v45h-94" stroke="#777" stroke-dasharray="5 7"/>
+ <rect x="254" y="135" width="146" height="42"/><rect x="386" y="434" width="148" height="42"/><rect x="706" y="135" width="132" height="42"/><rect x="608" y="434" width="138" height="42"/>
+</g>
+<g fill="#000" font-family="Satoshi, sans-serif"><text x="80" y="82" font-size="22" font-weight="700" letter-spacing="3">THE NEXT STEP SHOULD NOT BE A GUESS</text><text x="160" y="390" text-anchor="middle" font-size="17" font-weight="700">MISSED CALL</text><text x="386" y="390" text-anchor="middle" font-size="17" font-weight="700">REMINDER</text><text x="614" y="390" text-anchor="middle" font-size="17" font-weight="700">QUOTATION</text><text x="840" y="390" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">NEXT ACTION</text><text x="272" y="162" font-size="13" letter-spacing="1.5">RECOVER</text><text x="404" y="461" font-size="13" letter-spacing="1.5">CHECK IN</text><text x="721" y="162" font-size="13" letter-spacing="1.5">FOLLOW UP</text><text x="625" y="461" font-size="13" letter-spacing="1.5">REBOOK</text><text x="80" y="565" font-size="13" fill="#525252" letter-spacing="3">MISSED-CALL RECOVERY · QUOTATION WORKFLOWS · DORMANT-CLIENT REBOOKING</text></g>
+</svg>
