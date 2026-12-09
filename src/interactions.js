@@ -118,10 +118,10 @@ export function initIntroSequence() {
     // The cartridge retreats. Its platter is detached in world space and comes forward alone.
     if (diskScene) {
       cinematic
-        .to(diskScene.model.position, { x: -0.22, y: 0.10, z: -4.4, duration: 0.38, ease: 'power3.in' }, 0.66)
-        .to(diskScene.model.scale, { x: 0.62, y: 0.62, z: 0.62, duration: 0.38, ease: 'power3.in' }, 0.66)
-        .to(diskScene.disc.position, { x: 0, y: 0, z: 0.30, duration: 0.38, ease: 'power2.out' }, 0.78)
-        .to(diskScene.disc.scale, { x: 1.24, y: 1.24, z: 1.24, duration: 0.38, ease: 'power2.out' }, 0.78);
+        .to(diskScene.model.position, { x: -0.22, y: 0.10, z: -4.4, duration: 0.32, ease: 'power3.in' }, 0.66)
+        .to(diskScene.model.scale, { x: 0.62, y: 0.62, z: 0.62, duration: 0.32, ease: 'power3.in' }, 0.66)
+        .to(diskScene.disc.position, { x: 0, y: 0, z: 0.30, duration: 0.22, ease: 'power2.out' }, 0.78)
+        .to(diskScene.disc.scale, { x: 1.24, y: 1.24, z: 1.24, duration: 0.22, ease: 'power2.out' }, 0.78);
     } else {
       cinematic.to(diskWrap, { scale: 1.08, duration: 0.45, ease: 'power2.out' }, 0.66);
     }
