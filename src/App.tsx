@@ -30,31 +30,33 @@ function SiteHeader() {
 function IntroSequence() {
   useEffect(() => initIntroSequence(), []);
   return (
-    <>
-      <section className="intro-sequence" id="intro" aria-label="Silver Disc introduction">
-            <div className="intro-grid" aria-hidden="true"></div>
-            <div className="intro-copy" id="intro-copy">
-              <p className="eyebrow"><span className="status-dot"></span> SILVER DISC / CONNECTED SYSTEMS</p>
-              <h1>We build things for people who <em>notice details.</em></h1>
-              <p className="intro-lead">Silver Disc helps businesses run better, sell more effectively, and reduce repetitive work through connected systems and automation.</p>
-              <p className="intro-division">Through <strong>meancore by Silver Disc</strong>, we shape brand identity and digital experience.</p>
-              <button className="intro-cue" id="raise-disc" type="button"><span className="cue-disc" aria-hidden="true">↘</span><span>Scroll to meet the disc</span><span className="cue-line" aria-hidden="true"></span></button>
-            </div>
-      
-            <div className="space-world" id="space-world" aria-hidden="true">
-              <div className="space-stars stars-back"></div>
-              <div className="space-stars stars-front"></div>
-              <div className="space-streaks" id="space-streaks"></div>
-              <div className="asteroid-field" id="asteroid-field"></div>
-              <p className="flight-caption" id="flight-caption">A LOT OF MOVING PARTS. ONE CLEAR DIRECTION.</p>
-            </div>
-            <div className="disk-canvas-wrap" id="disk-canvas-wrap" aria-label="Interactive three-dimensional Silver Disc cartridge"><img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc cartridge render" /></div>
-            <div className="intro-bottom intro-bottom-left"><span>SD / 001</span><span>INSIDE OPERATIONS</span></div>
-            <div className="intro-bottom intro-bottom-right"><span id="intro-state">SCROLL TO BEGIN</span><span>OUTSIDE BRAND</span></div>
-            <div className="intro-progress" id="intro-progress"><span></span></div>
-            <div className="skip-intro"><button type="button" id="skip-intro">Skip intro ↗</button></div>
-          </section>
-    </>
+    <section className="intro-sequence" id="intro" aria-label="Silver Disc introduction">
+      <div className="hero-topline" aria-hidden="true">
+        <span>SD / 001</span>
+        <span>CONNECTED SYSTEMS · CONSIDERED EXPERIENCES</span>
+        <span>KAMPALA / EVERYWHERE</span>
+      </div>
+      <div className="hero-copy" id="intro-copy">
+        <p className="eyebrow"><span className="status-dot"></span> SILVER DISC / CONNECTED SYSTEMS</p>
+        <h1>We build things for people<br /><em>who notice details.</em></h1>
+      </div>
+      <div className="hero-object-ring" aria-hidden="true"></div>
+      <div className="hero-object-caption" aria-hidden="true">
+        <span>01 / THE CARTRIDGE</span>
+        <span>IN MOTION, BY DESIGN</span>
+      </div>
+      <div className="disk-canvas-wrap" id="disk-canvas-wrap" role="img" aria-label="Three-dimensional Silver Disc cartridge with an automatically rotating optical disc">
+        <img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc cartridge" />
+      </div>
+      <div className="hero-bottom">
+        <p>We help businesses run better, sell more effectively and reduce repetitive work. <span>Through Meancore, we shape the brand and digital experience.</span></p>
+        <div className="hero-actions">
+          <a href="#work">Explore the work <span aria-hidden="true">↘</span></a>
+          <a href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div className="hero-edge-note" aria-hidden="true">TASTE IS A DISCIPLINE · CLARITY WINS</div>
+    </section>
   );
 }
 
@@ -254,11 +256,6 @@ function SiteFooter() {
 
 
 export function App() {
-  useEffect(() => {
-    document.body.classList.add('intro-locked');
-    return () => document.body.classList.remove('intro-locked');
-  }, []);
-
   return (
     <div id="top">
       <SiteHeader />

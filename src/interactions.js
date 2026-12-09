@@ -34,288 +34,51 @@ function createListenerScope() {
 }
 
 export function initIntroSequence() {
-  const { listen, abort } = createListenerScope();
-/* -------------------------------------------------------------------------- */
-/* The opening: reveal the real Three.js cartridge, then send it into space.  */
-/* -------------------------------------------------------------------------- */
-const intro = $('#intro');
-const introCopy = $('#intro-copy');
-const diskWrap = $('#disk-canvas-wrap');
-const spaceWorld = $('#space-world');
-const asteroidField = $('#asteroid-field');
-const introState = $('#intro-state');
-const introProgress = $('#intro-progress span');
-const mainContent = $('#main-content');
-const workSection = $('#work');
+  const diskWrap = $('#disk-canvas-wrap');
+  const fallback = $('#disk-fallback');
+  if (!diskWrap) return undefined;
 
-let diskScene = null;
-let sequenceState = 'opening';
-let idleTimer = 0;
-let revealTimeline = null;
-let launchTimeline = null;
-let lastRevealAt = 0;
-let wheelGate = 0;
-let activeAsteroids = [];
+  let diskScene = null;
+  let floatTween = null;
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-const asteroidLayout = [
-  { left: '8%', top: '19%', size: 98, rotate: -12, depth: 1 },
-  { left: '23%', top: '67%', size: 70, rotate: 9, depth: 2 },
-  { left: '36%', top: '11%', size: 68, rotate: -6, depth: 3 },
-  { left: '75%', top: '18%', size: 104, rotate: 8, depth: 2 },
-  { left: '87%', top: '66%', size: 84, rotate: -11, depth: 1 },
-  { left: '59%', top: '77%', size: 72, rotate: 7, depth: 3 },
-  { left: '47%', top: '28%', size: 58, rotate: -15, depth: 2 },
-  { left: '13%', top: '47%', size: 64, rotate: 5, depth: 1 },
-  { left: '93%', top: '42%', size: 56, rotate: 13, depth: 3 },
-  { left: '66%', top: '49%', size: 62, rotate: -5, depth: 2 },
-];
+  try {
+    // The existing procedural cartridge is the hero artwork, already in motion.
+    diskScene = createDiskScene(diskWrap);
+    diskScene.model.position.set(0, 0, 0);
+    diskScene.model.rotation.set(-0.075, 0.12, -0.018);
+    diskScene.setInteractive(true);
+    diskScene.setSpin(!motionPreference.matches);
+    fallback?.classList.remove('is-visible');
 
-function buildAsteroids() {
-  if (!asteroidField || !stories.length) return;
-  asteroidLayout.forEach((item, index) => {
-    const asteroid = document.createElement('div');
-    asteroid.className = 'asteroid';
-    asteroid.innerHTML = `<img src="${stories[index % stories.length].image}" alt="" />`;
-    asteroid.style.left = item.left;
-    asteroid.style.top = item.top;
-    asteroid.style.width = `${item.size}px`;
-    asteroid.dataset.depth = String(item.depth);
-    asteroid.style.transform = `rotate(${item.rotate}deg) translateZ(${item.depth * 55}px)`;
-    asteroidField.append(asteroid);
-    activeAsteroids.push(asteroid);
-  });
-}
-
-function clearIdleTimer() {
-  window.clearTimeout(idleTimer);
-  idleTimer = 0;
-  gsap.to(introProgress, { width: '0%', duration: .18, overwrite: true });
-}
-
-function armIdleLaunch() {
-  clearIdleTimer();
-  if (sequenceState !== 'drive') return;
-  if (reducedMotion) {
-    idleTimer = window.setTimeout(launchDrive, 900);
-    gsap.to(introProgress, { width: '100%', duration: .9, ease: 'none' });
-  } else {
-    idleTimer = window.setTimeout(launchDrive, 5000);
-    gsap.to(introProgress, { width: '100%', duration: 5, ease: 'none' });
-  }
-}
-
-function revealDrive() {
-  if (sequenceState !== 'opening') return;
-  sequenceState = 'revealing';
-  lastRevealAt = performance.now();
-  wheelGate = lastRevealAt + 850;
-  introState.textContent = 'DISC / RISING';
-  $('#raise-disc')?.setAttribute('aria-label', 'The Silver Disc is rising');
-
-  if (!diskScene && !diskWrap.dataset.webglUnavailable) {
-    try {
-      diskScene = createDiskScene(diskWrap, {
-        onDragStart: clearIdleTimer,
-        onDragEnd: () => armIdleLaunch(),
-      });
-      diskScene.model.position.set(0, -2.55, 0);
-    } catch (error) {
-      console.error('The interactive cartridge could not start; showing the supplied render instead.', error);
-      diskWrap.dataset.webglUnavailable = 'true';
-      $('#disk-fallback')?.classList.add('is-visible');
-    }
+    // The cartridge drifts gently while its optical platter rotates independently.
+    floatTween = gsap.to(diskScene.model.position, {
+      y: 0.035,
+      duration: 4.8,
+      ease: 'sine.inOut',
+      yoyo: true,
+      repeat: -1,
+    });
+  } catch (error) {
+    console.error('The Silver Disc 3D scene could not start; showing the supplied render instead.', error);
+    diskWrap.dataset.webglUnavailable = 'true';
+    fallback?.classList.add('is-visible');
   }
 
-  diskWrap.classList.add('is-interactive');
-  diskScene?.setInteractive(false);
-  diskScene?.setShutterOpen(false);
-  gsap.set(diskWrap, { autoAlpha: 1, xPercent: -50, yPercent: 105, scale: .86, rotation: -2 });
-  gsap.set(introCopy, { y: 0, autoAlpha: 1 });
+  const resize = () => diskScene?.resize();
+  const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+  resizeObserver?.observe(diskWrap);
+  window.addEventListener('resize', resize, { passive: true });
 
-  revealTimeline = gsap.timeline({
-    onComplete: () => {
-      sequenceState = 'drive';
-      introState.textContent = 'SCROLL AGAIN OR LET IT GO';
-      diskScene?.setInteractive(true);
-      armIdleLaunch();
-    },
-  });
-  revealTimeline.to(introCopy, { y: -28, autoAlpha: 0, duration: .62, ease: 'power2.inOut' }, 0);
-  revealTimeline.to(diskWrap, { yPercent: -50, scale: 1, rotation: 0, duration: reducedMotion ? .55 : 1.42, ease: 'expo.out' }, .04);
-  if (diskScene?.model?.position) {
-    revealTimeline.to(diskScene.model.position, {
-      y: 0,
-      duration: reducedMotion ? .55 : 1.42,
-      ease: 'expo.out',
-    }, .04);
-  } else {
-    // WebGL can be unavailable on some browsers or devices. The supplied
-    // render still gets the same entrance motion instead of crashing the
-    // sequence after the opening copy fades away.
-    const fallback = $('#disk-fallback');
-    if (fallback) {
-      gsap.to(fallback, {
-        rotation: 0,
-        scale: 1.04,
-        duration: reducedMotion ? .55 : 1.42,
-        ease: 'expo.out',
-      });
-    }
-  }
-  revealTimeline.fromTo('.intro-grid', { autoAlpha: .08 }, { autoAlpha: .28, duration: 1.2 }, .1);
-}
-
-function finishIntro() {
-  if (sequenceState === 'complete') return;
-  sequenceState = 'complete';
-  diskScene?.dispose();
-  diskScene = null;
-  gsap.set(diskWrap, { autoAlpha: 0, pointerEvents: 'none' });
-  gsap.to(intro, {
-    autoAlpha: 0,
-    duration: .55,
-    ease: 'power2.inOut',
-    onComplete: () => {
-      gsap.set(intro, { autoAlpha: 0, pointerEvents: 'none' });
-      document.body.classList.remove('intro-locked');
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      mainContent.setAttribute('aria-hidden', 'false');
-    },
-  });
-}
-
-function launchDrive() {
-  if (sequenceState !== 'drive') return;
-  clearIdleTimer();
-  sequenceState = 'launching';
-  introState.textContent = 'ACCELERATING';
-  diskScene?.setInteractive(false);
-  diskScene?.setShutterOpen(true);
-
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  const flight = gsap.timeline({ onComplete: finishIntro });
-  launchTimeline = flight;
-
-  flight.to(spaceWorld, { autoAlpha: 1, duration: .24 }, 0);
-  flight.to('.space-stars', { scale: 2.8, autoAlpha: 1, duration: 1.9, ease: 'power3.in' }, .02);
-  flight.to('#space-streaks', { autoAlpha: .88, scale: 2.8, rotation: 18, duration: 1.75, ease: 'power3.in' }, .02);
-  flight.to('#flight-caption', { autoAlpha: 1, duration: .22 }, .35);
-  flight.to('#flight-caption', { autoAlpha: 0, duration: .25 }, 1.3);
-  flight.to(introCopy, { y: -50, autoAlpha: 0, duration: .32 }, 0);
-  flight.to(diskWrap, { scale: .06, autoAlpha: 0, rotation: 16, duration: 1.85, ease: 'power4.in' }, .04);
-  if (diskScene) {
-    flight.to(diskScene.model.position, {
-      z: -158,
-      x: 3.2,
-      y: .9,
-      duration: 1.85,
-      ease: 'power4.in',
-    }, .04);
-    flight.to(diskScene.model.rotation, {
-      x: diskScene.model.rotation.x + Math.PI * 2.2,
-      y: diskScene.model.rotation.y + Math.PI * 5.4,
-      z: diskScene.model.rotation.z + Math.PI * 2.8,
-      duration: 1.85,
-      ease: 'power4.in',
-    }, .04);
-  }
-
-  activeAsteroids.forEach((asteroid, index) => {
-    const rectX = (parseFloat(asteroid.style.left) / 100 - .5) * width;
-    const rectY = (parseFloat(asteroid.style.top) / 100 - .5) * height;
-    const startAt = .03 + index * .045;
-    const drift = index % 2 ? -1 : 1;
-    gsap.set(asteroid, { x: 0, y: 0, scale: .25, autoAlpha: 0, rotation: drift * 10 });
-    flight.fromTo(asteroid, { autoAlpha: 0, scale: .25, x: 0, y: 0 }, {
-      autoAlpha: 1, scale: .86, duration: .24, ease: 'power1.out',
-    }, startAt);
-    flight.to(asteroid, {
-      x: rectX * 2.05 + drift * 160,
-      y: rectY * 2.05 + (index % 3 === 0 ? -110 : 110),
-      scale: .08,
-      autoAlpha: 0,
-      rotation: drift * 85,
-      duration: 1.35 + (index % 3) * .12,
-      ease: 'power3.in',
-    }, startAt + .18);
-  });
-
-  flight.to(introState, { autoAlpha: 0, duration: .2 }, 1.3);
-  flight.to(introProgress, { width: '100%', duration: 1.4, ease: 'power2.in' }, .12);
-}
-
-function skipIntro() {
-  if (sequenceState === 'complete') return;
-  clearIdleTimer();
-  revealTimeline?.kill();
-  launchTimeline?.kill();
-  sequenceState = 'complete';
-  diskScene?.dispose();
-  diskScene = null;
-  document.body.classList.remove('intro-locked');
-  gsap.set(intro, { autoAlpha: 0, pointerEvents: 'none' });
-  window.scrollTo({ top: 0, behavior: 'instant' });
-}
-
-function onDownIntent() {
-  if (sequenceState === 'opening') revealDrive();
-  else if (sequenceState === 'drive' && performance.now() > wheelGate) launchDrive();
-}
-
-listen($('#raise-disc'), 'click', onDownIntent);
-listen($('#skip-intro'), 'click', skipIntro);
-buildAsteroids();
-
-listen(window, 'wheel', (event) => {
-  if (sequenceState === 'complete') return;
-  if (event.deltaY > 5) {
-    event.preventDefault();
-    onDownIntent();
-  } else if (event.deltaY < -5 && sequenceState === 'drive') {
-    event.preventDefault();
-    clearIdleTimer();
-    armIdleLaunch();
-  }
-}, { passive: false });
-
-let touchStartY = 0;
-listen(window, 'touchstart', (event) => {
-  touchStartY = event.touches[0]?.clientY ?? 0;
-}, { passive: true });
-listen(window, 'touchmove', (event) => {
-  if (sequenceState === 'complete') return;
-  const currentY = event.touches[0]?.clientY ?? touchStartY;
-  if (touchStartY - currentY > 12) {
-    event.preventDefault();
-    touchStartY = currentY;
-    onDownIntent();
-  } else if (currentY - touchStartY > 12 && sequenceState === 'drive') {
-    event.preventDefault();
-    clearIdleTimer();
-    armIdleLaunch();
-  }
-}, { passive: false });
-
-listen(window, 'keydown', (event) => {
-  if (sequenceState === 'complete') return;
-  if (['ArrowDown', 'PageDown', ' ', 'Enter'].includes(event.key)) {
-    event.preventDefault();
-    onDownIntent();
-  }
-});
-
-listen(window, 'resize', () => diskScene?.resize());
-
+  const onMotionPreferenceChange = () => diskScene?.setSpin(!motionPreference.matches);
+  motionPreference.addEventListener?.('change', onMotionPreferenceChange);
 
   return () => {
-    abort();
-window.clearTimeout(idleTimer);
-    revealTimeline?.kill();
-    launchTimeline?.kill();
+    resizeObserver?.disconnect();
+    window.removeEventListener('resize', resize);
+    motionPreference.removeEventListener?.('change', onMotionPreferenceChange);
+    floatTween?.kill();
     diskScene?.dispose();
-    activeAsteroids.forEach((asteroid) => asteroid.remove());
-    document.body.classList.remove('intro-locked');
   };
 }
 
