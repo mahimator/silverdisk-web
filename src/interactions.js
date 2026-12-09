@@ -59,6 +59,7 @@ export function initIntroSequence() {
       yoyo: true,
       repeat: -1,
     });
+    if (motionPreference.matches) floatTween.pause();
   } catch (error) {
     console.error('The Silver Disc 3D scene could not start; showing the supplied render instead.', error);
     diskWrap.dataset.webglUnavailable = 'true';
@@ -70,7 +71,11 @@ export function initIntroSequence() {
   resizeObserver?.observe(diskWrap);
   window.addEventListener('resize', resize, { passive: true });
 
-  const onMotionPreferenceChange = () => diskScene?.setSpin(!motionPreference.matches);
+  const onMotionPreferenceChange = () => {
+    diskScene?.setSpin(!motionPreference.matches);
+    if (motionPreference.matches) floatTween?.pause();
+    else floatTween?.resume();
+  };
   motionPreference.addEventListener?.('change', onMotionPreferenceChange);
 
   return () => {

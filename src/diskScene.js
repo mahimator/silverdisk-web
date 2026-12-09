@@ -8,7 +8,7 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
     // Scene, Camera, Renderer (Strictly Pure Neutral Monochrome)
     // -------------------------------------------------------------------------
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000000);
+    scene.background = null;
 
     const camera = new THREE.PerspectiveCamera(
       24,
@@ -20,10 +20,11 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
-      alpha: false,
+      alpha: true,
       powerPreference: "high-performance",
       preserveDrawingBuffer: true
     });
+    renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
