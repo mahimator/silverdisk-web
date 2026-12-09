@@ -299,7 +299,9 @@ let currentModalIndex = null;
 let sourceCardGroup = null;
 let sourceRects = [];
 let flightStrips = [];
+let flightLayer = null;
 let modalAnimation = null;
+let isClosingModal = false;
 let lastFocusedCard = null;
 
 const normalizeAngle = (degrees) => ((((degrees + 180) % 360) + 360) % 360) - 180;
@@ -334,7 +336,7 @@ function buildStoryCards() {
     overlay.setAttribute('aria-label', `Open ${story.title}`);
     const badge = make('span', 'card-badge', story.category);
     const caption = make('div', 'card-caption');
-    caption.append(make('h3', 'card-title', story.title), make('span', 'card-tags', story.tags));
+    caption.append(make('h3', 'card-title', story.title), make('span', 'card-tags', story.oneLiner || story.tags));
     overlay.append(badge, caption);
     group.append(overlay);
     pivot.append(group);
@@ -425,9 +427,16 @@ function fillStoryModal(story) {
   $('#expanded-tags').textContent = story.tags || '';
   expandedImage.src = story.image || '';
   expandedImage.alt = story.imageAlt || story.title || '';
+  const note = $('#scenario-note');
+  note.textContent = story.note || '';
+  note.hidden = !story.note;
 }
 
 function createFlightStrips(source) {
+  flightLayer?.remove();
+  flightLayer = make('div', 'flight-layer');
+  flightLayer.setAttribute('aria-hidden', 'true');
+  document.body.append(flightLayer);
   const clones = [];
   source.strips.forEach(({ inner, sliceIndex, strip }) => {
     const rect = strip.getBoundingClientRect();
@@ -439,7 +448,7 @@ function createFlightStrips(source) {
     clone.style.backgroundImage = inner.style.backgroundImage;
     clone.style.backgroundSize = `${cardWidth}px ${cardHeight}px`;
     clone.style.backgroundPosition = `${-sliceIndex * (cardWidth / SLICES_PER_CARD)}px 0px`;
-    document.body.append(clone);
+    flightLayer.append(clone);
     clones.push(clone);
   });
   return clones;
@@ -488,6 +497,10 @@ function openStoryModal(index) {
   gsap.set(expandedImage, { autoAlpha: 0 });
   gsap.set(expandedContent, { autoAlpha: 0, y: 15 });
   sourceCardGroup.style.visibility = 'hidden';
+  isClosingModal = false;
+  flightLayer?.remove();
+  flightLayer = null;
+  flightStrips = [];
 
   flightStrips = createFlightStrips(source);
   const destinations = destinationStripRects();
@@ -503,8 +516,10 @@ function openStoryModal(index) {
     stagger: .005,
     ease: 'power3.inOut',
     onComplete: () => {
-      flightStrips.forEach((strip) => strip.remove());
-      flightStrips = [];
+      // Keep the same strips parked over the modal image. Closing reuses them,
+      // so there is only ever one set of transition elements to clean up.
+      gsap.set(flightLayer, { autoAlpha: 0 });
+      modalAnimation = null;
       gsap.to(expandedImage, { autoAlpha: 1, duration: .16 });
       gsap.to(expandedContent, { autoAlpha: 1, y: 0, duration: .42, ease: 'power2.out' });
       closeExpanded.focus({ preventScroll: true });
@@ -513,6 +528,11 @@ function openStoryModal(index) {
 }
 
 function createModalFlightStrips() {
+  if (!flightLayer) {
+    flightLayer = make('div', 'flight-layer');
+    flightLayer.setAttribute('aria-hidden', 'true');
+    document.body.append(flightLayer);
+  }
   const rect = expandedVisual.getBoundingClientRect();
   const story = stories[currentModalIndex];
   const sliceWidth = rect.width / SLICES_PER_CARD;
@@ -526,45 +546,61 @@ function createModalFlightStrips() {
     clone.style.backgroundImage = `url("${story.image}")`;
     clone.style.backgroundSize = `${rect.width}px ${rect.height}px`;
     clone.style.backgroundPosition = `${-index * sliceWidth}px 0px`;
-    document.body.append(clone);
+    flightLayer.append(clone);
     clones.push(clone);
   }
   return clones;
 }
 
 function closeStoryModal() {
-  if (!isModalOpen || !sourceCardGroup || !sourceRects.length) return;
+  if (!isModalOpen || isClosingModal || !sourceCardGroup || !sourceRects.length) return;
+  isClosingModal = true;
+
+  // Interrupt an opening or previous tween, but keep its exact current strip
+  // positions. The same strip set now travels back to the original card.
   modalAnimation?.kill();
-  const returnStrips = flightStrips.length ? flightStrips : createModalFlightStrips();
-  flightStrips = returnStrips;
-  gsap.to(expandedContent, { autoAlpha: 0, y: 12, duration: .16 });
-  gsap.to(expandedImage, { autoAlpha: 0, duration: .16 });
-  modalAnimation = gsap.to(returnStrips, {
-    left: (i) => sourceRects[i].left,
-    top: (i) => sourceRects[i].top,
-    width: (i) => sourceRects[i].width,
-    height: (i) => sourceRects[i].height,
+  gsap.killTweensOf(backdrop);
+  gsap.killTweensOf(expandedImage);
+  gsap.killTweensOf(expandedContent);
+
+  if (!flightStrips.length) {
+    flightStrips = createModalFlightStrips();
+  }
+  gsap.set(flightLayer, { autoAlpha: 1 });
+  gsap.to(expandedContent, { autoAlpha: 0, y: 12, duration: .18, overwrite: 'auto' });
+  gsap.to(expandedImage, { autoAlpha: 0, duration: .18, overwrite: 'auto' });
+  gsap.to(backdrop, { autoAlpha: 0, duration: .68, ease: 'power1.inOut', overwrite: 'auto' });
+
+  modalAnimation = gsap.to(flightStrips, {
+    left: (index) => sourceRects[index].left,
+    top: (index) => sourceRects[index].top,
+    width: (index) => sourceRects[index].width,
+    height: (index) => sourceRects[index].height,
     backgroundSize: `${cardWidth}px ${cardHeight}px`,
-    backgroundPosition: (i) => `${-i * (cardWidth / SLICES_PER_CARD)}px 0px`,
-    duration: .7,
+    backgroundPosition: (index) => `${-index * (cardWidth / SLICES_PER_CARD)}px 0px`,
+    duration: .68,
     stagger: .004,
     ease: 'power3.inOut',
+    overwrite: true,
     onComplete: () => {
-      returnStrips.forEach((strip) => strip.remove());
+      // Removing the parent guarantees no detached slices survive the modal.
+      flightLayer?.remove();
+      flightLayer = null;
       flightStrips = [];
       sourceCardGroup.style.visibility = 'visible';
       backdrop.classList.remove('is-open');
       backdrop.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('modal-open');
-      gsap.set(backdrop, { autoAlpha: 0 });
-      gsap.set(expandedImage, { autoAlpha: 0 });
+      gsap.set(backdrop, { clearProps: 'all' });
+      gsap.set(expandedImage, { clearProps: 'all' });
       gsap.set(expandedContent, { clearProps: 'all' });
       sourceCardGroup = null;
       sourceRects = [];
       currentModalIndex = null;
       isModalOpen = false;
+      isClosingModal = false;
+      modalAnimation = null;
       lastFocusedCard?.focus({ preventScroll: true });
-      renderCylinder();
     },
   });
 }
