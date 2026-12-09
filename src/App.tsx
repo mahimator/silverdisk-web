@@ -79,7 +79,7 @@ function StorySection() {
       
               <div className="story-carousel" aria-label="Silver Disc workflow stories">
                 <div className="carousel-topline"><span>PEOPLE FIRST / SYSTEMS SECOND</span><span>DRAG TO ROTATE · SELECT A STORY</span></div>
-                <div className="story-stage" id="story-stage" tabIndex="0" aria-label="Silver Disc brand stories">
+                <div className="story-stage" id="story-stage" tabIndex={0} aria-label="Silver Disc brand stories">
                   <div className="cylinder-pivot" id="story-pivot"></div>
                   <div className="carousel-vignette" aria-hidden="true"></div>
                 </div>
@@ -226,11 +226,11 @@ function ContactSection() {
                 <div className="contact-copy"><p className="eyebrow">SOMETHING ON YOUR MIND?</p><h2>Let's make<br /><em>it make sense.</em></h2><p>Tell us what feels clunky, what keeps falling through the cracks, or what you're trying to build. We'll start with the problem, not a sales pitch.</p><a className="email-link" href="mailto:hello@silverdisk.studio">hello@silverdisk.studio <span>↗</span></a><div className="contact-detail"><span>KAMPALA, UGANDA</span><span>WORKING EVERYWHERE</span></div></div>
                 <form className="contact-form" name="silver-disc-enquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-netlify-recaptcha="true" id="contact-form">
                   <input type="hidden" name="form-name" value="silver-disc-enquiry" />
-                  <p className="honeypot-field"><label>Leave this field empty <input type="text" name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
-                  <label className="form-field">YOUR NAME<input name="name" type="text" autoComplete="name" minLength="2" maxLength="100" placeholder="What should we call you?" required /></label>
-                  <label className="form-field">EMAIL ADDRESS<input name="email" type="email" autoComplete="email" maxLength="254" placeholder="you@company.com" required /></label>
+                  <p className="honeypot-field"><label>Leave this field empty <input type="text" name="bot-field" tabIndex={-1} autoComplete="off" /></label></p>
+                  <label className="form-field">YOUR NAME<input name="name" type="text" autoComplete="name" minLength={2} maxLength={100} placeholder="What should we call you?" required /></label>
+                  <label className="form-field">EMAIL ADDRESS<input name="email" type="email" autoComplete="email" maxLength={254} placeholder="you@company.com" required /></label>
                   <label className="form-field">WHERE SHOULD WE START?<select name="project-type" defaultValue="" required><option value="" disabled>Choose a starting point</option><option>Revenue & sales systems</option><option>Operations & AI automation</option><option>Brand & digital experience</option><option>Full brand-to-revenue system</option><option>Not sure yet</option></select></label>
-                  <label className="form-field">WHAT'S THE SITUATION?<textarea name="message" rows="4" minLength="12" maxLength="4000" placeholder="The messy bit, the ambition, the thing that should work better…" required></textarea></label>
+                  <label className="form-field">WHAT'S THE SITUATION?<textarea name="message" rows={4} minLength={12} maxLength={4000} placeholder="The messy bit, the ambition, the thing that should work better…" required></textarea></label>
                   <div className="captcha-wrap"><div data-netlify-recaptcha="true"></div></div>
                   <div className="form-bottom"><button type="submit" id="form-submit">SEND THE MESSAGE <span>↗</span></button><p id="form-status" role="status" aria-live="polite">WE'LL PICK IT UP FROM HERE.</p></div>
                 </form>
