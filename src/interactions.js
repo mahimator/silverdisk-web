@@ -113,7 +113,7 @@ export function initIntroSequence() {
     cinematic
       .to(heroCopy, { autoAlpha: 0, y: -26, duration: 0.20 }, 0.40)
       .to(heroBottom, { autoAlpha: 0, y: 22, duration: 0.18 }, 0.40)
-      .to(wordCloud, { autoAlpha: 1, duration: 0.28 }, 0.60);
+      .to(wordCloud, { autoAlpha: 0.17, duration: 0.28 }, 0.60);
 
     // The cartridge retreats. Its platter is detached in world space and comes forward alone.
     if (diskScene) {
@@ -130,6 +130,7 @@ export function initIntroSequence() {
 
     // The next scroll launches only the optical disc into a fast starfield exit.
     cinematic
+      .to(wordCloud, { autoAlpha: 0, duration: 0.16 }, 1.02)
       .to(spaceExit, { autoAlpha: 1, duration: 0.10 }, 1.02)
       .to('.space-exit-stars', { scale: 2.9, autoAlpha: 0.95, duration: 0.92, ease: 'power3.in' }, 1.02)
       .to('.space-exit-streaks', { scale: 3.2, rotation: 24, autoAlpha: 0.95, duration: 0.92, ease: 'power3.in' }, 1.02);
