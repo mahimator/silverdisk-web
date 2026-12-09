@@ -391,7 +391,6 @@ function updateStoryGeometry() {
   cardHeight = Math.min(cardWidth * .62, height * .47);
   const sliceArc = (cardWidth / radius) / SLICES_PER_CARD;
   const sliceWidth = radius * sliceArc + .9;
-
   storyCards.forEach(({ strips, overlay }) => {
     strips.forEach(({ strip, inner, sliceIndex }) => {
       strip.style.width = `${sliceWidth}px`;
@@ -404,7 +403,11 @@ function updateStoryGeometry() {
     overlay.style.width = `${cardWidth}px`;
     overlay.style.height = `${cardHeight}px`;
     overlay.style.marginLeft = `${-cardWidth / 2}px`;
-    overlay.style.marginTop = `${-cfunction renderCylinder(now = 0) {
+    overlay.style.marginTop = `${-cardHeight / 2}px`;
+  });
+}
+
+function renderCylinder(now = 0) {
   if (!isActive || !storyCards.length || isModalOpen) return;
   const dt = previousRenderTime ? Math.min((now - previousRenderTime) / 1000, 0.05) : 0;
   previousRenderTime = now;
@@ -416,7 +419,11 @@ function updateStoryGeometry() {
   storyCounter.innerHTML = `${String(centerIndex + 1).padStart(2, '0')} <i>/</i> ${String(storyCount).padStart(2, '0')}`;
   const sliceStep = cardArcAngle / SLICES_PER_CARD;
   storyCards.forEach(({ group, strips, overlay, cardIndex }) => {
-    if (!visibleCards.has(cardIndex)) { group.style.display = 'none'; group.classList.remove('is-center'); return; }
+    if (!visibleCards.has(cardIndex)) {
+      group.style.display = 'none';
+      group.classList.remove('is-center');
+      return;
+    }
     group.style.display = 'block';
     group.classList.toggle('is-center', cardIndex === centerIndex);
     const centerAngle = normalizeAngle(cardIndex * SLOT_ANGLE - currentAngle);
@@ -428,7 +435,7 @@ function updateStoryGeometry() {
       const offset = (sliceIndex - (SLICES_PER_CARD - 1) / 2) * sliceStep;
       const angle = centerAngle + offset;
       const abs = Math.abs(angle);
-      if (abs > 88) strip.style.visibility = 'hidden';
+      if (abs > 88) { strip.style.visibility = 'hidden'; }
       else {
         strip.style.visibility = 'visible';
         strip.style.transform = `rotateY(${angle}deg) translateZ(${radialOffset}px)`;
@@ -437,9 +444,7 @@ function updateStoryGeometry() {
     });
   });
   cylinderFrame = requestAnimationFrame(renderCylinder);
-}ionFrame(renderCylinder);
 }
-
 function stepStory(direction) {
   if (isModalOpen || !storyCards.length) return;
   const activeSlot = Math.round(targetAngle / SLOT_ANGLE);
