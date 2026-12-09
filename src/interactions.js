@@ -115,24 +115,93 @@ export function initIntroSequence() {
 
   function enterTunnel() {
     if (phase !== 'ready') return;
-    phase = 'tunnel';
+    phase = 'enteringTunnel';
     tunnelMotion.progress = 0;
     tunnelProgressTween?.kill();
+
+    const startRect = diskWrap.getBoundingClientRect();
     document.body.append(diskWrap);
-    diskWrap.classList.remove('is-docked');
-    diskWrap.classList.add('is-tunnel-flight');
+    diskWrap.classList.remove('is-docked', 'is-tunnel-flight');
+    diskWrap.classList.add('is-tunnel-entering');
     document.body.classList.add('tunnel-active');
-    gsap.to(wordCloud, { autoAlpha: 0, duration: reduced ? 0.08 : 0.34, ease: 'power2.out' });
+
+    // Start at the exact on-page canvas bounds, then expand the same canvas
+    // to the viewport. This is a FLIP-style transition, not a new cutscene.
+    gsap.set(diskWrap, {
+      position: 'fixed',
+      inset: 'auto',
+      left: startRect.left,
+      top: startRect.top,
+      width: startRect.width,
+      height: startRect.height,
+      maxWidth: 'none',
+      maxHeight: 'none',
+      margin: 0,
+      transform: 'none',
+      zIndex: 240,
+      opacity: 1,
+      visibility: 'visible',
+    });
+
     diskScene?.setTunnelFlight(true);
-    diskScene?.setTunnelFlightProgress(0);
+    diskScene?.setTunnelFlightTransition(0);
+    gsap.to(wordCloud, {
+      autoAlpha: 0,
+      duration: reduced ? 0.12 : 0.72,
+      ease: 'power2.inOut',
+    });
+
+    const transition = { progress: 0 };
+    const targetWidth = window.innerWidth;
+    const targetHeight = window.innerHeight;
+    const duration = reduced ? 0.18 : 1.35;
+
+    gsap.timeline({
+      onUpdate: () => {
+        diskScene?.setTunnelFlightTransition(transition.progress);
+        if (diskScene) {
+          diskScene.resize(
+            Math.max(1, diskWrap.clientWidth),
+            Math.max(1, diskWrap.clientHeight)
+          );
+        }
+      },
+      onComplete: () => {
+        diskWrap.classList.remove('is-tunnel-entering');
+        diskWrap.classList.add('is-tunnel-flight');
+        diskWrap.style.left = '0px';
+        diskWrap.style.top = '0px';
+        diskWrap.style.width = '100vw';
+        diskWrap.style.height = '100dvh';
+        diskWrap.style.maxWidth = 'none';
+        diskWrap.style.maxHeight = 'none';
+        if (diskScene) diskScene.resize(window.innerWidth, window.innerHeight);
+        phase = 'tunnel';
+      },
+    })
+      .to(diskWrap, {
+        left: 0,
+        top: 0,
+        width: targetWidth,
+        height: targetHeight,
+        duration,
+        ease: 'power3.inOut',
+      }, 0)
+      .to(transition, {
+        progress: 1,
+        duration,
+        ease: 'power2.inOut',
+      }, 0);
   }
+
 
   function returnToReady() {
     if (phase !== 'tunnel') return;
     phase = 'ready';
     tunnelProgressTween?.kill();
     tunnelMotion.progress = 0;
-    diskWrap.classList.remove('is-tunnel-flight');
+    diskWrap.classList.remove('is-tunnel-flight', 'is-tunnel-entering');
+    diskWrap.style.cssText = '';
     document.body.classList.remove('tunnel-active');
     homeSlot.append(diskWrap);
     diskScene?.setTunnelFlight(false);
@@ -146,7 +215,8 @@ export function initIntroSequence() {
   }
 
   function dockHardDrive() {
-    diskWrap.classList.remove('is-tunnel-flight');
+    diskWrap.classList.remove('is-tunnel-flight', 'is-tunnel-entering');
+    diskWrap.style.cssText = '';
     diskWrap.classList.add('is-docked');
     driveDock.append(diskWrap);
     document.body.classList.remove('tunnel-active');

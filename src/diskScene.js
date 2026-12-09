@@ -1822,6 +1822,9 @@ function generateGalleryTextures() {
       originalCameraPosition: camera.position.clone(),
       originalCameraUp: camera.up.clone(),
       originalCameraQuaternion: camera.quaternion.clone(),
+      transitionBlend: 1,
+      transitionFrom: null,
+      transitionTo: null,
     };
 
     // Build four continuous dark surfaces behind the framed image plates.
@@ -2126,7 +2129,7 @@ function generateGalleryTextures() {
 
       const galleryFade = 0.94 + 0.06 * THREE.MathUtils.smoothstep(p, 0, 0.22);
       tunnelMaterials.forEach((material, index) => {
-        material.opacity = tunnelBaseOpacities[index] * galleryFade;
+        material.opacity = tunnelBaseOpacities[index] * galleryFade * tunnelState.transitionBlend;
       });
 
       const portalReveal = THREE.MathUtils.smoothstep(p, 0.68, 1);
@@ -2134,6 +2137,30 @@ function generateGalleryTextures() {
       portalCoreMaterial.opacity = portalReveal * 0.92;
       portalRimMaterial.opacity = portalReveal * 0.78;
       portalLight.intensity = portalReveal * 34;
+    }
+
+    function setTunnelFlightTransition(progress) {
+      if (!tunnelState.active || !tunnelState.transitionFrom || !tunnelState.transitionTo) return;
+      const p = THREE.MathUtils.clamp(progress, 0, 1);
+      const from = tunnelState.transitionFrom;
+      const to = tunnelState.transitionTo;
+
+      cartridge.position.lerpVectors(from.modelPosition, to.modelPosition, p);
+      cartridge.quaternion.copy(from.modelQuaternion).slerp(to.modelQuaternion, p);
+      cartridge.scale.lerpVectors(from.modelScale, to.modelScale, p);
+
+      camera.position.lerpVectors(from.cameraPosition, to.cameraPosition, p);
+      camera.quaternion.copy(from.cameraQuaternion).slerp(to.cameraQuaternion, p);
+      camera.up.lerpVectors(from.cameraUp, to.cameraUp, p).normalize();
+      camera.fov = THREE.MathUtils.lerp(from.cameraFov, to.cameraFov, p);
+      camera.updateProjectionMatrix();
+
+      tunnelState.transitionBlend = p;
+      const fogDensity = 0.00165 * p;
+      scene.fog = fogDensity > 0.00001 ? new THREE.FogExp2(0x020609, fogDensity) : tunnelState.originalFog;
+      tunnelMaterials.forEach((material, index) => {
+        material.opacity = tunnelBaseOpacities[index] * p;
+      });
     }
 
     function setTunnelFlight(active) {
@@ -2146,6 +2173,16 @@ function generateGalleryTextures() {
 
       if (next) {
         controls.enabled = false;
+        tunnelState.transitionFrom = {
+          modelPosition: cartridge.position.clone(),
+          modelQuaternion: cartridge.quaternion.clone(),
+          modelScale: cartridge.scale.clone(),
+          cameraPosition: camera.position.clone(),
+          cameraQuaternion: camera.quaternion.clone(),
+          cameraUp: camera.up.clone(),
+          cameraFov: camera.fov,
+        };
+
         cartridge.scale.setScalar(1.25);
         camera.fov = 56;
         camera.near = 0.1;
@@ -2154,7 +2191,35 @@ function generateGalleryTextures() {
         scene.background = new THREE.Color(0x020609);
         scene.fog = new THREE.FogExp2(0x020609, 0.00165);
         resize(window.innerWidth, window.innerHeight);
+
+        // Calculate the tunnel's opening camera and HDD pose, then retain both
+        // as targets. The visible scene starts from the exact hero pose.
         setTunnelFlightProgress(0);
+        tunnelState.transitionTo = {
+          modelPosition: cartridge.position.clone(),
+          modelQuaternion: cartridge.quaternion.clone(),
+          modelScale: cartridge.scale.clone(),
+          cameraPosition: camera.position.clone(),
+          cameraQuaternion: camera.quaternion.clone(),
+          cameraUp: camera.up.clone(),
+          cameraFov: camera.fov,
+        };
+
+        cartridge.position.copy(tunnelState.transitionFrom.modelPosition);
+        cartridge.quaternion.copy(tunnelState.transitionFrom.modelQuaternion);
+        cartridge.scale.copy(tunnelState.transitionFrom.modelScale);
+        camera.position.copy(tunnelState.transitionFrom.cameraPosition);
+        camera.quaternion.copy(tunnelState.transitionFrom.cameraQuaternion);
+        camera.up.copy(tunnelState.transitionFrom.cameraUp);
+        camera.fov = tunnelState.transitionFrom.cameraFov;
+        camera.updateProjectionMatrix();
+
+        tunnelState.transitionBlend = 0;
+        tunnelMaterials.forEach((material) => { material.opacity = 0; });
+        portalGlowMaterial.opacity = 0;
+        portalCoreMaterial.opacity = 0;
+        portalRimMaterial.opacity = 0;
+        portalLight.intensity = 0;
       } else {
         cartridge.scale.copy(tunnelState.originalScale);
         cartridge.position.copy(tunnelState.originalPosition);
@@ -2169,6 +2234,9 @@ function generateGalleryTextures() {
         scene.background = tunnelState.originalBackground;
         scene.fog = tunnelState.originalFog;
         controls.enabled = false;
+        tunnelState.transitionBlend = 1;
+        tunnelState.transitionFrom = null;
+        tunnelState.transitionTo = null;
         resize();
       }
     }
@@ -2185,7 +2253,11 @@ function generateGalleryTextures() {
       const safeHeight = Math.max(1, height);
       camera.aspect = safeWidth / safeHeight;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(safeWidth, safeHeight, false);
+      renderer.domElement.style.display = 'block';
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
     }
 
     function setInteractive(enabled) {
@@ -2243,6 +2315,7 @@ function generateGalleryTextures() {
       setSpin,
       setTunnelFlight,
       setTunnelFlightProgress,
+      setTunnelFlightTransition,
       resize,
       dispose() {
         if (disposed) return;

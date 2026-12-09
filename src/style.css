@@ -636,19 +636,6 @@ body.modal-open .site-header{opacity:0;pointer-events:none}
 
 /* Hold-to-launch interaction and full-page transition */
 html.hero-locked,body.hero-locked{height:100svh;overflow:hidden;overscroll-behavior:none}
-.launch-control-wrap{position:absolute;z-index:12;left:50%;bottom:clamp(24px,4vh,46px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center}
-.launch-control-wrap[hidden]{display:none!important}
-.launch-hold{position:relative;display:grid;place-items:center;width:112px;height:112px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 40px rgba(0,0,0,.38);transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
-.launch-hold:hover{background:rgba(255,255,255,.08)}
-.launch-hold:active,.launch-hold.is-charging{transform:scale(.97);background:rgba(255,255,255,.12)}
-.launch-hold:disabled{cursor:default;opacity:.75}
-.launch-hold-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
-.launch-ring-track,.launch-ring-progress{fill:none;stroke-width:2.5}
-.launch-ring-track{stroke:rgba(255,255,255,.25)}
-.launch-ring-progress{stroke:#fff;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(255,255,255,.7))}
-.launch-hold>span{position:relative;z-index:1;font-size:10px;line-height:1.2;font-weight:700;letter-spacing:.12em}
-.launch-control-wrap>p{margin:0;color:#999;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.launch-hold.is-charging .launch-ring-progress{filter:drop-shadow(0 0 9px rgba(255,255,255,.95))}
 .white-transition{position:fixed;z-index:300;inset:0;background:#fff;opacity:0;visibility:hidden;pointer-events:none}
 .space-exit{background:radial-gradient(circle at 50% 50%,#06171c 0%,#02090b 42%,#000 76%)}
 .space-exit-stars{background-image:radial-gradient(circle,rgba(207,250,255,.95) 0 .9px,transparent 1.2px),radial-gradient(circle,rgba(73,226,255,.78) 0 .8px,transparent 1.1px)}
@@ -671,43 +658,13 @@ html.hero-locked,body.hero-locked{height:100svh;overflow:hidden;overscroll-behav
 
 
 /* Full-viewport chase-camera tunnel replaces the radial speed-line effect. */
-.disk-canvas-wrap.is-tunnel-flight{
-  position:fixed;
-  inset:0;
-  left:0;
-  top:0;
-  width:100vw;
-  height:100svh;
-  max-width:none;
-  max-height:none;
-  transform:none;
-  z-index:20;
-  opacity:1;
-  pointer-events:none;
-  touch-action:none;
-}
-.disk-canvas-wrap.is-tunnel-flight canvas{width:100%;height:100%}
+
 .tunnel-active .site-header{opacity:0;pointer-events:none}
 
 
 /* The HDD travels from its hero mount into the live story cylinder. */
 .disk-home-slot{position:absolute;inset:0;pointer-events:none}
-.disk-canvas-wrap.is-tunnel-flight{
-  position:fixed!important;
-  inset:0!important;
-  left:0!important;
-  top:0!important;
-  width:100vw!important;
-  height:100svh!important;
-  max-width:none!important;
-  max-height:none!important;
-  transform:none!important;
-  z-index:240!important;
-  opacity:1!important;
-  pointer-events:none;
-  touch-action:none;
-}
-.disk-canvas-wrap.is-tunnel-flight canvas{width:100%;height:100%}
+
 .tunnel-active{background:#020609!important;overflow:hidden!important}
 .tunnel-active .site-header{opacity:0;pointer-events:none}
 
@@ -748,3 +705,58 @@ html.hero-locked,body.hero-locked{height:100svh;overflow:hidden;overscroll-behav
   }
   .disk-canvas-wrap.is-docked{inset:0!important}
 }
+
+
+/* A single authoritative viewport canvas for the tunnel. */
+.disk-canvas-wrap.is-tunnel-entering,
+.disk-canvas-wrap.is-tunnel-flight{
+  display:block!important;
+  box-sizing:border-box!important;
+  position:fixed!important;
+  margin:0!important;
+  padding:0!important;
+  max-width:none!important;
+  max-height:none!important;
+  min-width:0!important;
+  min-height:0!important;
+  z-index:240!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+  touch-action:none!important;
+  background:#020609!important;
+}
+.disk-canvas-wrap.is-tunnel-flight{
+  inset:0!important;
+  left:0!important;
+  top:0!important;
+  width:100vw!important;
+  width:100dvw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  transform:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.disk-canvas-wrap.is-tunnel-entering{
+  transform:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.disk-canvas-wrap.is-tunnel-entering canvas,
+.disk-canvas-wrap.is-tunnel-flight canvas{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+}
+html.tunnel-active,
+body.tunnel-active{
+  width:100%;
+  height:100%;
+  min-height:100%;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+  background:#020609!important;
+}
+.tunnel-active .site-header{opacity:0;pointer-events:none}
