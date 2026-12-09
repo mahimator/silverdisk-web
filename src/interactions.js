@@ -18,6 +18,9 @@ const make = (tag, className, text) => {
   return node;
 };
 
+// Shared accessibility preference used by every page-section initializer.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function createListenerScope() {
   const controller = new AbortController();
   return {
@@ -44,7 +47,6 @@ const introState = $('#intro-state');
 const introProgress = $('#intro-progress span');
 const mainContent = $('#main-content');
 const workSection = $('#work');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let diskScene = null;
 let sequenceState = 'opening';
