@@ -1819,6 +1819,9 @@ function generateGalleryTextures() {
       originalScale: cartridge.scale.clone(),
       originalPosition: cartridge.position.clone(),
       originalQuaternion: cartridge.quaternion.clone(),
+      originalCameraPosition: camera.position.clone(),
+      originalCameraUp: camera.up.clone(),
+      originalCameraQuaternion: camera.quaternion.clone(),
     };
 
     // Build four continuous dark surfaces behind the framed image plates.
@@ -2160,6 +2163,9 @@ function generateGalleryTextures() {
         camera.near = tunnelState.originalNear;
         camera.far = tunnelState.originalFar;
         camera.updateProjectionMatrix();
+        camera.position.copy(tunnelState.originalCameraPosition);
+        camera.up.copy(tunnelState.originalCameraUp);
+        camera.quaternion.copy(tunnelState.originalCameraQuaternion);
         scene.background = tunnelState.originalBackground;
         scene.fog = tunnelState.originalFog;
         controls.enabled = false;

@@ -36,50 +36,37 @@ function createListenerScope() {
 export function initIntroSequence() {
   const { listen, abort } = createListenerScope();
   const intro = $('#intro');
+  const homeSlot = $('#disk-home-slot');
   const diskWrap = $('#disk-canvas-wrap');
   const fallback = $('#disk-fallback');
   const heroCopy = $('#intro-copy');
   const heroBottom = $('#hero-bottom');
   const wordCloud = $('#services-word-cloud');
-  const spaceExit = $('#space-exit');
-  const holdWrap = $('#launch-control-wrap');
-  const holdButton = $('#launch-hold');
-  const holdProgress = $('#launch-ring-progress');
   const whiteTransition = $('#white-transition');
-  if (!intro || !diskWrap || !holdButton || !holdProgress || !whiteTransition) {
-    abort();
-    return undefined;
-  }
+  const driveDock = $('#story-drive-dock');
+  if (!intro || !homeSlot || !diskWrap || !whiteTransition || !driveDock) { abort(); return undefined; }
 
   let diskScene = null;
   let floatTween = null;
   let reloadTimeline = null;
-  let chargeTween = null;
-  let vibrationPosition = null;
-  let vibrationRotation = null;
-  let launchTimeline = null;
+  let tunnelProgressTween = null;
+  let dockRotationTween = null;
   let phase = 'hero';
+  const tunnelMotion = { progress: 0 };
+  let touchLastY = 0;
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const reducedMotion = motionPreference.matches;
-  const ringLength = 2 * Math.PI * 49;
+  const reduced = motionPreference.matches;
 
   try {
     diskScene = createDiskScene(diskWrap);
     diskScene.model.position.set(0, 0, 0);
     diskScene.model.rotation.set(-0.075, 0.12, -0.018);
     diskScene.setInteractive(false);
-    diskScene.setSpin(!reducedMotion);
+    diskScene.setSpin(!reduced);
     diskScene.setShutterOpen(false);
     fallback?.classList.remove('is-visible');
-
-    floatTween = gsap.to(diskScene.model.position, {
-      y: 0.035,
-      duration: 4.8,
-      ease: 'sine.inOut',
-      yoyo: true,
-      repeat: -1,
-    });
-    if (reducedMotion) floatTween.pause();
+    floatTween = gsap.to(diskScene.model.position, { y: 0.035, duration: 4.8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    if (reduced) floatTween.pause();
   } catch (error) {
     console.error('The Silver Disc 3D scene could not start; showing the supplied render instead.', error);
     diskWrap.dataset.webglUnavailable = 'true';
@@ -87,287 +74,195 @@ export function initIntroSequence() {
   }
 
   gsap.set(wordCloud, { autoAlpha: 0 });
-  gsap.set(spaceExit, { autoAlpha: 0 });
   gsap.set(whiteTransition, { autoAlpha: 0 });
-  gsap.set(holdWrap, { autoAlpha: 0 });
-  holdButton.disabled = true;
 
-  function lockHero() {
+  function lockExperience() {
     document.documentElement.classList.add('hero-locked');
     document.body.classList.add('hero-locked');
   }
-
-  function unlockHero() {
+  function unlockExperience() {
     document.documentElement.classList.remove('hero-locked');
     document.body.classList.remove('hero-locked');
-  }
-
-  function stopVibration() {
-    vibrationPosition?.kill();
-    vibrationRotation?.kill();
-    vibrationPosition = null;
-    vibrationRotation = null;
-    if (diskScene) {
-      gsap.set(diskScene.model.position, { x: 0, y: 0.12, z: 0.88 });
-      gsap.set(diskScene.model.rotation, { x: 0, y: 0, z: 0 });
-    }
-  }
-
-  function landOnWhatWeDo() {
-    phase = 'complete';
-    unlockHero();
-    const destination = $('#work');
-    if (destination) {
-      const top = window.scrollY + destination.getBoundingClientRect().top;
-      window.scrollTo({ top, left: 0, behavior: 'instant' });
-    }
-    diskWrap.classList.remove('is-tunnel-flight');
-    document.body.classList.remove('tunnel-active');
-    diskScene?.dispose();
-    diskScene = null;
-    gsap.to(whiteTransition, {
-      autoAlpha: 0,
-      duration: reducedMotion ? 0.12 : 0.72,
-      ease: 'power2.out',
-      onComplete: () => whiteTransition.remove(),
-    });
-  }
-
-  function finishFlight() {
-    gsap.to(whiteTransition, {
-      autoAlpha: 1,
-      duration: reducedMotion ? 0.12 : 0.42,
-      ease: 'power2.in',
-      onComplete: landOnWhatWeDo,
-    });
-  }
-
-  function launchHardDrive() {
-    if (phase !== 'charging' && phase !== 'ready') return;
-    phase = 'launching';
-    chargeTween?.kill();
-    chargeTween = null;
-    stopVibration();
-    holdButton.disabled = true;
-    holdButton.classList.remove('is-charging');
-    gsap.set(holdProgress, { strokeDashoffset: 0 });
-    gsap.to(holdWrap, { autoAlpha: 0, duration: reducedMotion ? 0.08 : 0.18 });
-
-    if (!diskScene) {
-      gsap.to(diskWrap, {
-        autoAlpha: 0,
-        scale: 0.02,
-        duration: reducedMotion ? 0.08 : 0.72,
-        ease: 'expo.in',
-        onComplete: finishFlight,
-      });
-      return;
-    }
-
-    diskScene.setShutterManual(false);
-    diskWrap.classList.add('is-tunnel-flight');
-    diskScene.setTunnelFlight(true);
-    document.body.classList.add('tunnel-active');
-
-    const travel = { progress: 0 };
-    const travelDuration = reducedMotion ? 0.55 : 7.2;
-    const tl = gsap.timeline({ onComplete: finishFlight });
-    launchTimeline = tl;
-
-    // The camera starts well behind the HDD, then progressively catches it.
-    tl.to(travel, {
-      progress: 1,
-      duration: travelDuration,
-      ease: reducedMotion ? 'power1.inOut' : 'power1.in',
-      onUpdate: () => diskScene?.setTunnelFlightProgress(travel.progress),
-    }, 0);
-    // Hold on the bright portal for a beat before the page-wide white transition.
-    tl.to({}, { duration: reducedMotion ? 0.04 : 0.34 });
-  }
-
-  function startVibration() {
-    if (!diskScene || reducedMotion) return;
-    vibrationPosition = gsap.to(diskScene.model.position, {
-      x: 0.018,
-      y: 0.105,
-      duration: 0.038,
-      ease: 'sine.inOut',
-      repeat: -1,
-      yoyo: true,
-    });
-    vibrationRotation = gsap.to(diskScene.model.rotation, {
-      x: 0.004,
-      y: -0.006,
-      z: 0.003,
-      duration: 0.032,
-      ease: 'sine.inOut',
-      repeat: -1,
-      yoyo: true,
-    });
-  }
-
-  function cancelCharge() {
-    if (phase !== 'charging') return;
-    phase = 'ready';
-    chargeTween?.kill();
-    chargeTween = null;
-    holdButton.classList.remove('is-charging');
-    gsap.set(holdProgress, { strokeDashoffset: ringLength });
-    stopVibration();
-  }
-
-  function startCharge() {
-    if (phase !== 'ready' || holdButton.disabled) return;
-    phase = 'charging';
-    holdButton.classList.add('is-charging');
-    startVibration();
-    chargeTween = gsap.to(holdProgress, {
-      strokeDashoffset: 0,
-      duration: 3,
-      ease: 'none',
-      onComplete: launchHardDrive,
-    });
   }
 
   function startReload() {
     if (phase !== 'hero') return;
     phase = 'reloading';
-    lockHero();
+    lockExperience();
     floatTween?.kill();
+    diskScene?.setShutterManual(true);
+    const durationScale = reduced ? 0.62 : 1;
+    reloadTimeline = gsap.timeline({ onComplete: () => { phase = 'ready'; } });
+    if (diskScene) {
+      reloadTimeline
+        .to(diskScene.shutter.position, { y: 0.37, duration: 0.14 * durationScale, ease: 'power3.in' }, 0)
+        .to(diskScene.shutter.position, { y: -0.024, duration: 0.09 * durationScale, ease: 'power4.out' }, 0.14 * durationScale)
+        .to(diskScene.shutter.position, { y: 0, duration: 0.10 * durationScale, ease: 'back.out(2.2)' }, 0.23 * durationScale)
+        .to(diskScene.model.rotation, { x: 0, y: 0, z: 0, duration: 0.58 * durationScale, ease: 'power3.out' }, 0.33 * durationScale)
+        .to(diskScene.model.position, { x: 0, y: 0.12, z: 0.88, duration: 0.66 * durationScale, ease: 'power3.out' }, 0.34 * durationScale)
+        .to(diskScene.model.scale, { x: 1.08, y: 1.08, z: 1.08, duration: 0.66 * durationScale, ease: 'power3.out' }, 0.34 * durationScale);
+    } else {
+      reloadTimeline.to(diskWrap, { scale: 1.13, duration: 0.66 * durationScale, ease: 'power3.out' }, 0.34 * durationScale);
+    }
+    reloadTimeline
+      .to(heroCopy, { autoAlpha: 0, y: -24, duration: 0.28 * durationScale }, 0.18 * durationScale)
+      .to(heroBottom, { autoAlpha: 0, y: 18, duration: 0.24 * durationScale }, 0.18 * durationScale)
+      .to(wordCloud, { autoAlpha: 0.17, duration: 0.48 * durationScale }, 0.25 * durationScale);
+  }
 
-    if (diskScene) diskScene.setShutterManual(true);
-    const durationScale = reducedMotion ? 0.55 : 1;
-    const tl = gsap.timeline({
+  function enterTunnel() {
+    if (phase !== 'ready') return;
+    phase = 'tunnel';
+    tunnelMotion.progress = 0;
+    tunnelProgressTween?.kill();
+    document.body.append(diskWrap);
+    diskWrap.classList.remove('is-docked');
+    diskWrap.classList.add('is-tunnel-flight');
+    document.body.classList.add('tunnel-active');
+    gsap.to(wordCloud, { autoAlpha: 0, duration: reduced ? 0.08 : 0.34, ease: 'power2.out' });
+    diskScene?.setTunnelFlight(true);
+    diskScene?.setTunnelFlightProgress(0);
+  }
+
+  function returnToReady() {
+    if (phase !== 'tunnel') return;
+    phase = 'ready';
+    tunnelProgressTween?.kill();
+    tunnelMotion.progress = 0;
+    diskWrap.classList.remove('is-tunnel-flight');
+    document.body.classList.remove('tunnel-active');
+    homeSlot.append(diskWrap);
+    diskScene?.setTunnelFlight(false);
+    if (diskScene) {
+      diskScene.model.position.set(0, 0.12, 0.88);
+      diskScene.model.scale.setScalar(1.08);
+      diskScene.model.rotation.set(0, 0, 0);
+      diskScene.resize();
+    }
+    gsap.to(wordCloud, { autoAlpha: 0.17, duration: reduced ? 0.08 : 0.32 });
+  }
+
+  function dockHardDrive() {
+    diskWrap.classList.remove('is-tunnel-flight');
+    diskWrap.classList.add('is-docked');
+    driveDock.append(diskWrap);
+    document.body.classList.remove('tunnel-active');
+    diskScene?.setTunnelFlight(false);
+    if (diskScene) {
+      diskScene.model.position.set(0, 0, 0);
+      diskScene.model.scale.setScalar(1);
+      diskScene.model.rotation.set(-0.075, 0.12, -0.018);
+      diskScene.setSpin(!reduced);
+      diskScene.resize();
+      if (!reduced) {
+        dockRotationTween = gsap.to(diskScene.model.rotation, { y: diskScene.model.rotation.y + Math.PI * 2, duration: 38, ease: 'none', repeat: -1 });
+      }
+    }
+    phase = 'complete';
+    unlockExperience();
+    const destination = $('#work');
+    if (destination) {
+      const top = window.scrollY + destination.getBoundingClientRect().top - 86;
+      window.scrollTo({ top: Math.max(0, top), left: 0, behavior: 'instant' });
+    }
+    gsap.to(whiteTransition, { autoAlpha: 0, duration: reduced ? 0.12 : 0.78, ease: 'power2.out' });
+  }
+
+  function finishTunnel() {
+    if (phase !== 'tunnel') return;
+    phase = 'landing';
+    tunnelProgressTween?.kill();
+    diskScene?.setTunnelFlightProgress(1);
+    gsap.to(whiteTransition, {
+      autoAlpha: 1,
+      duration: reduced ? 0.12 : 0.62,
+      ease: 'power2.in',
+      onComplete: dockHardDrive,
+    });
+  }
+
+  function updateTunnelProgress(deltaPixels) {
+    if (phase !== 'tunnel' || !deltaPixels) return;
+    const nextProgress = clamp(tunnelMotion.progress + deltaPixels * 0.00022, 0, 1);
+    tunnelProgressTween?.kill();
+    if (Math.abs(nextProgress - tunnelMotion.progress) < 0.0001) {
+      if (nextProgress >= 1) finishTunnel();
+      return;
+    }
+    tunnelProgressTween = gsap.to(tunnelMotion, {
+      progress: nextProgress,
+      duration: reduced ? 0.08 : 0.24,
+      ease: 'power1.out',
+      overwrite: true,
+      onUpdate: () => diskScene?.setTunnelFlightProgress(tunnelMotion.progress),
       onComplete: () => {
-        phase = 'ready';
-        holdButton.disabled = false;
-        holdWrap.hidden = false;
-        gsap.fromTo(holdWrap,
-          { autoAlpha: 0, y: 16 },
-          { autoAlpha: 1, y: 0, duration: reducedMotion ? 0.18 : 0.48, ease: 'power3.out' }
-        );
+        if (phase !== 'tunnel') return;
+        if (tunnelMotion.progress >= 0.999) finishTunnel();
+        else if (tunnelMotion.progress <= 0.001 && deltaPixels < 0) returnToReady();
       },
     });
-    reloadTimeline = tl;
-
-    if (diskScene) {
-      tl.to(diskScene.shutter.position, {
-        y: 0.37,
-        duration: 0.14 * durationScale,
-        ease: 'power3.in',
-      }, 0);
-      tl.to(diskScene.shutter.position, {
-        y: -0.024,
-        duration: 0.09 * durationScale,
-        ease: 'power4.out',
-      }, 0.14 * durationScale);
-      tl.to(diskScene.shutter.position, {
-        y: 0,
-        duration: 0.10 * durationScale,
-        ease: 'back.out(2.2)',
-      }, 0.23 * durationScale);
-      tl.to(diskScene.model.rotation, {
-        x: 0,
-        y: 0,
-        z: 0,
-        duration: 0.58 * durationScale,
-        ease: 'power3.out',
-      }, 0.33 * durationScale);
-      tl.to(diskScene.model.position, {
-        x: 0,
-        y: 0.12,
-        z: 0.88,
-        duration: 0.66 * durationScale,
-        ease: 'power3.out',
-      }, 0.34 * durationScale);
-      tl.to(diskScene.model.scale, {
-        x: 1.08,
-        y: 1.08,
-        z: 1.08,
-        duration: 0.66 * durationScale,
-        ease: 'power3.out',
-      }, 0.34 * durationScale);
-    } else {
-      tl.to(diskWrap, {
-        scale: 1.13,
-        duration: 0.66 * durationScale,
-        ease: 'power3.out',
-      }, 0.34 * durationScale);
-    }
-
-    tl.to(heroCopy, { autoAlpha: 0, y: -24, duration: 0.28 * durationScale }, 0.18 * durationScale);
-    tl.to(heroBottom, { autoAlpha: 0, y: 18, duration: 0.24 * durationScale }, 0.18 * durationScale);
-    tl.to(wordCloud, { autoAlpha: 0.17, duration: 0.48 * durationScale }, 0.25 * durationScale);
   }
 
   function handleWheel(event) {
     if (phase === 'complete') return;
-    if (phase === 'hero' && event.deltaY > 3) startReload();
     event.preventDefault();
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+    const delta = event.deltaY * scale;
+    if (phase === 'hero' && delta > 2) startReload();
+    else if (phase === 'ready' && delta > 2) enterTunnel();
+    else if (phase === 'tunnel') updateTunnelProgress(delta);
   }
-
-  let touchStartY = 0;
   listen(window, 'wheel', handleWheel, { passive: false });
-  listen(window, 'touchstart', (event) => {
-    touchStartY = event.touches[0]?.clientY ?? 0;
-  }, { passive: true });
+
+  listen(window, 'touchstart', (event) => { touchLastY = event.touches[0]?.clientY ?? 0; }, { passive: true });
   listen(window, 'touchmove', (event) => {
     if (phase === 'complete') return;
-    const y = event.touches[0]?.clientY ?? touchStartY;
-    if (phase === 'hero' && touchStartY - y > 8) startReload();
     event.preventDefault();
-    touchStartY = y;
+    const y = event.touches[0]?.clientY ?? touchLastY;
+    const delta = touchLastY - y;
+    if (phase === 'hero' && delta > 8) startReload();
+    else if (phase === 'ready' && delta > 8) enterTunnel();
+    else if (phase === 'tunnel') updateTunnelProgress(delta);
+    touchLastY = y;
   }, { passive: false });
 
   listen(window, 'keydown', (event) => {
-    if (phase === 'complete' || holdButton.contains(event.target)) return;
-    if (phase === 'hero' && ['ArrowDown', 'PageDown', ' '].includes(event.key)) startReload();
-    if (phase !== 'complete' && ['ArrowDown', 'PageDown', ' ', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-      event.preventDefault();
+    if (phase === 'complete') return;
+    const downKeys = ['ArrowDown', 'PageDown', ' '];
+    const upKeys = ['ArrowUp', 'PageUp'];
+    if (phase === 'hero' && downKeys.includes(event.key)) { event.preventDefault(); startReload(); }
+    else if (phase === 'ready' && downKeys.includes(event.key)) { event.preventDefault(); enterTunnel(); }
+    else if (phase === 'tunnel') {
+      if (downKeys.includes(event.key)) { event.preventDefault(); updateTunnelProgress(280); }
+      else if (upKeys.includes(event.key)) { event.preventDefault(); updateTunnelProgress(-280); }
+      else if (event.key === 'End') { event.preventDefault(); updateTunnelProgress(6000); }
+      else if (event.key === 'Home') { event.preventDefault(); updateTunnelProgress(-6000); }
     }
   });
 
-  listen(holdButton, 'pointerdown', (event) => {
-    event.preventDefault();
-    startCharge();
-    try { holdButton.setPointerCapture(event.pointerId); } catch {}
-  });
-  listen(window, 'pointerup', cancelCharge);
-  listen(window, 'pointercancel', cancelCharge);
-  listen(holdButton, 'lostpointercapture', cancelCharge);
-  listen(holdButton, 'keydown', (event) => {
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      startCharge();
-    }
-  });
-  listen(holdButton, 'keyup', (event) => {
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      cancelCharge();
-    }
-  });
-  listen(holdButton, 'blur', cancelCharge);
-
-  const resize = () => diskScene?.resize();
+  const resize = () => {
+    if (phase === 'tunnel') diskScene?.resize(window.innerWidth, window.innerHeight);
+    else diskScene?.resize();
+  };
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
   resizeObserver?.observe(diskWrap);
   window.addEventListener('resize', resize, { passive: true });
-
-  const onMotionPreferenceChange = () => diskScene?.setSpin(!motionPreference.matches);
+  const onMotionPreferenceChange = () => {
+    diskScene?.setSpin(!motionPreference.matches);
+    if (motionPreference.matches) { floatTween?.pause(); dockRotationTween?.pause(); }
+    else { floatTween?.resume(); dockRotationTween?.resume(); }
+  };
   motionPreference.addEventListener?.('change', onMotionPreferenceChange);
 
   return () => {
-    unlockHero();
+    unlockExperience();
     resizeObserver?.disconnect();
     window.removeEventListener('resize', resize);
     motionPreference.removeEventListener?.('change', onMotionPreferenceChange);
     abort();
     reloadTimeline?.kill();
-    chargeTween?.kill();
-    vibrationPosition?.kill();
-    vibrationRotation?.kill();
-    launchTimeline?.kill();
+    tunnelProgressTween?.kill();
+    dockRotationTween?.kill();
     floatTween?.kill();
     diskScene?.dispose();
   };
@@ -405,6 +300,7 @@ let dragStartX = 0;
 let dragStartAngle = 0;
 let pressedCardIndex = null;
 let hoveredCardIndex = null;
+let previousRenderTime = 0;
 let isModalOpen = false;
 let currentModalIndex = null;
 let sourceCardGroup = null;
@@ -461,8 +357,8 @@ function updateStoryGeometry() {
   if (!storyCards.length) return;
   const width = stage.clientWidth || window.innerWidth;
   const height = stage.clientHeight || window.innerHeight;
-  radius = clamp(width * .47, 350, 760);
-  cardArcAngle = Math.min(SLOT_ANGLE * .82, 46);
+  radius = clamp(width * .49, 390, 820);
+  cardArcAngle = Math.min(SLOT_ANGLE * .84, 34);
   const arcRadians = cardArcAngle * Math.PI / 180;
   cardWidth = radius * arcRadians;
   if (width < 760) cardWidth = Math.min(cardWidth, width * .82);
@@ -482,44 +378,40 @@ function updateStoryGeometry() {
     overlay.style.width = `${cardWidth}px`;
     overlay.style.height = `${cardHeight}px`;
     overlay.style.marginLeft = `${-cardWidth / 2}px`;
-    overlay.style.marginTop = `${-cardHeight / 2}px`;
-  });
-}
-
-function renderCylinder() {
+    overlay.style.marginTop = `${-cfunction renderCylinder(now = 0) {
   if (!isActive || !storyCards.length || isModalOpen) return;
+  const dt = previousRenderTime ? Math.min((now - previousRenderTime) / 1000, 0.05) : 0;
+  previousRenderTime = now;
+  if (!isDragging && hoveredCardIndex === null) targetAngle += dt * 2.4;
   currentAngle = lerp(currentAngle, targetAngle, isDragging ? .2 : .085);
   pivot.style.transform = `translateZ(${-radius * .88}px)`;
-  const activeIndex = mod(Math.round(currentAngle / SLOT_ANGLE), storyCount);
-  storyCounter.innerHTML = `${String(activeIndex + 1).padStart(2, '0')} <i>/</i> ${String(storyCount).padStart(2, '0')}`;
+  const centerIndex = mod(Math.round(currentAngle / SLOT_ANGLE), storyCount);
+  const visibleCards = new Set([mod(centerIndex - 1, storyCount), centerIndex, mod(centerIndex + 1, storyCount)]);
+  storyCounter.innerHTML = `${String(centerIndex + 1).padStart(2, '0')} <i>/</i> ${String(storyCount).padStart(2, '0')}`;
   const sliceStep = cardArcAngle / SLICES_PER_CARD;
-
   storyCards.forEach(({ group, strips, overlay, cardIndex }) => {
-    const centerAngle = normalizeAngle(cardIndex * SLOT_ANGLE - currentAngle);
-    if (Math.abs(centerAngle) > 110) {
-      group.style.display = 'none';
-      return;
-    }
+    if (!visibleCards.has(cardIndex)) { group.style.display = 'none'; group.classList.remove('is-center'); return; }
     group.style.display = 'block';
+    group.classList.toggle('is-center', cardIndex === centerIndex);
+    const centerAngle = normalizeAngle(cardIndex * SLOT_ANGLE - currentAngle);
     const activeHover = hoveredCardIndex === cardIndex && !isDragging;
     const radialOffset = activeHover ? radius + 25 : radius;
     overlay.style.transform = `rotateY(${centerAngle}deg) translateZ(${radialOffset + 1}px)`;
-    overlay.style.opacity = String(Math.max(0, 1 - Math.pow(Math.abs(centerAngle) / 100, 2.2)));
-
+    overlay.style.opacity = String(Math.max(0, 1 - Math.pow(Math.abs(centerAngle) / 78, 2.2)));
     strips.forEach(({ strip, shade, sliceIndex }) => {
       const offset = (sliceIndex - (SLICES_PER_CARD - 1) / 2) * sliceStep;
       const angle = centerAngle + offset;
       const abs = Math.abs(angle);
-      if (abs > 93) {
-        strip.style.visibility = 'hidden';
-      } else {
+      if (abs > 88) strip.style.visibility = 'hidden';
+      else {
         strip.style.visibility = 'visible';
         strip.style.transform = `rotateY(${angle}deg) translateZ(${radialOffset}px)`;
-        shade.style.opacity = String(Math.pow(Math.min(1, abs / 90), 1.65) * .72);
+        shade.style.opacity = String(Math.pow(Math.min(1, abs / 78), 1.65) * .72);
       }
     });
   });
   cylinderFrame = requestAnimationFrame(renderCylinder);
+}ionFrame(renderCylinder);
 }
 
 function stepStory(direction) {
