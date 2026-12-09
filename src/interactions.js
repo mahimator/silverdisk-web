@@ -140,7 +140,26 @@ function revealDrive() {
   });
   revealTimeline.to(introCopy, { y: -28, autoAlpha: 0, duration: .62, ease: 'power2.inOut' }, 0);
   revealTimeline.to(diskWrap, { yPercent: -50, scale: 1, rotation: 0, duration: reducedMotion ? .55 : 1.42, ease: 'expo.out' }, .04);
-  revealTimeline.to(diskScene.model.position, { y: 0, duration: reducedMotion ? .55 : 1.42, ease: 'expo.out' }, .04);
+  if (diskScene?.model?.position) {
+    revealTimeline.to(diskScene.model.position, {
+      y: 0,
+      duration: reducedMotion ? .55 : 1.42,
+      ease: 'expo.out',
+    }, .04);
+  } else {
+    // WebGL can be unavailable on some browsers or devices. The supplied
+    // render still gets the same entrance motion instead of crashing the
+    // sequence after the opening copy fades away.
+    const fallback = $('#disk-fallback');
+    if (fallback) {
+      gsap.to(fallback, {
+        rotation: 0,
+        scale: 1.04,
+        duration: reducedMotion ? .55 : 1.42,
+        ease: 'expo.out',
+      });
+    }
+  }
   revealTimeline.fromTo('.intro-grid', { autoAlpha: .08 }, { autoAlpha: .28, duration: 1.2 }, .1);
 }
 
