@@ -31,31 +31,21 @@ function IntroSequence() {
   useEffect(() => initIntroSequence(), []);
   return (
     <section className="intro-sequence" id="intro" aria-label="Silver Disc introduction">
-      <div className="hero-topline" aria-hidden="true">
-        <span>SD / 001</span>
-        <span>CONNECTED SYSTEMS · CONSIDERED EXPERIENCES</span>
-        <span>KAMPALA / EVERYWHERE</span>
-      </div>
       <div className="hero-copy" id="intro-copy">
-        <p className="eyebrow"><span className="status-dot"></span> SILVER DISC / CONNECTED SYSTEMS</p>
-        <h1>We build things for people<br /><em>who notice details.</em></h1>
+        <h1>Run the business.<br /><em>Not after it.</em></h1>
       </div>
-      <div className="hero-object-ring" aria-hidden="true"></div>
-      <div className="hero-object-caption" aria-hidden="true">
-        <span>01 / THE CARTRIDGE</span>
-        <span>IN MOTION, BY DESIGN</span>
-      </div>
+
       <div className="disk-canvas-wrap" id="disk-canvas-wrap" role="img" aria-label="Three-dimensional Silver Disc cartridge with an automatically rotating optical disc">
         <img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc cartridge" />
       </div>
+
       <div className="hero-bottom">
-        <p>We help businesses run better, sell more effectively and reduce repetitive work. <span>Through Meancore, we shape the brand and digital experience.</span></p>
+        <p>Connected sales systems, practical automation and digital experiences, built around how your team works.</p>
         <div className="hero-actions">
-          <a href="#work">Explore the work <span aria-hidden="true">↘</span></a>
-          <a href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
+          <a className="hero-work-link" href="#work">See the work <span aria-hidden="true">↘</span></a>
+          <a className="hero-contact-link" href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <div className="hero-edge-note" aria-hidden="true">TASTE IS A DISCIPLINE · CLARITY WINS</div>
     </section>
   );
 }
