@@ -35,7 +35,6 @@ function IntroSequence() {
         <h1>Run the business.<br /><em>Not after it.</em></h1>
         <p className="hero-brand-line">Build the brand. Don't just dress it.</p>
       </div>
-
       <div className="service-word-cloud" id="services-word-cloud" aria-hidden="true">
         <span className="cloud-word cloud-xl">OPERATIONS</span>
         <span className="cloud-word cloud-lg">REVENUE</span>
@@ -70,23 +69,30 @@ function IntroSequence() {
         <span className="cloud-word cloud-lg">MEDIA</span>
         <span className="cloud-word cloud-sm">CUSTOMER JOURNEYS</span>
       </div>
-
       <div className="space-exit" id="space-exit" aria-hidden="true">
         <div className="space-exit-stars stars-back"></div>
         <div className="space-exit-stars stars-front"></div>
         <div className="space-exit-streaks"></div>
       </div>
-
-      <div className="disk-canvas-wrap" id="disk-canvas-wrap" role="img" aria-label="Three-dimensional Silver Disc cartridge with an automatically rotating optical disc">
-        <img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc cartridge" />
+      <div className="disk-canvas-wrap" id="disk-canvas-wrap" role="img" aria-label="Three-dimensional Silver Disc hard drive with its optical platter rotating inside the casing">
+        <img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc hard drive" />
       </div>
-
       <div className="hero-bottom" id="hero-bottom">
         <p>Connected sales systems, practical automation and digital experiences, built around how your team works.</p>
         <div className="hero-actions">
           <a className="hero-work-link" href="#work">See the work <span aria-hidden="true">↘</span></a>
           <a className="hero-contact-link" href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
         </div>
+      </div>
+      <div className="launch-control-wrap" id="launch-control-wrap" hidden>
+        <button className="launch-hold" id="launch-hold" type="button" aria-label="Press and hold for three seconds to launch the Silver Disc hard drive">
+          <svg className="launch-hold-ring" viewBox="0 0 112 112" aria-hidden="true">
+            <circle className="launch-ring-track" cx="56" cy="56" r="49" />
+            <circle className="launch-ring-progress" id="launch-ring-progress" cx="56" cy="56" r="49" strokeDasharray="307.88" strokeDashoffset="307.88" />
+          </svg>
+          <span>HOLD<br />TO LAUNCH</span>
+        </button>
+        <p>Hold for 3 seconds</p>
       </div>
     </section>
   );
@@ -98,21 +104,21 @@ function StorySection() {
     <>
       <section className="work-section section-shell" id="work">
               <div className="section-meta">
-                <p className="eyebrow">01 / THE WORK</p>
+                <p className="eyebrow">01 / WHAT WE DO</p>
                 <span className="meta-note">INSIDE OPERATIONS. OUTSIDE BRAND.</span>
               </div>
               <div className="work-intro">
                 <div>
-                  <h2>Good work should feel good.<br /><em>For everyone.</em></h2>
+                  <h2>What do we do at<br /><em>Silver Disc?</em></h2>
                 </div>
                 <div className="work-intro-copy">
-                  <p>It is the person who gets a reply before they give up, the team that makes it home without one last spreadsheet, and the owner who can finally put the phone down at dinner. We build the systems that make those little wins easier to repeat.</p>
-                  <span className="work-disclaimer">One client story, plus a few everyday knots we love untangling.</span>
+                  <p>We help good businesses run better, follow up properly and give their people more room to do the work that matters. Better systems behind the scenes. Better experiences for the people on the other end.</p>
+                  <span className="work-disclaimer">One client story, alongside the everyday problems we help untangle.</span>
                 </div>
               </div>
       
               <div className="story-carousel" aria-label="Silver Disc workflow stories">
-                <div className="carousel-topline"><span>PEOPLE FIRST / SYSTEMS SECOND</span><span>DRAG TO ROTATE · SELECT A STORY</span></div>
+                <div className="carousel-topline"><span>GOOD PEOPLE. BETTER SYSTEMS.</span><span>DRAG TO EXPLORE · SELECT A STORY</span></div>
                 <div className="story-stage" id="story-stage" tabIndex={0} aria-label="Silver Disc brand stories">
                   <div className="cylinder-pivot" id="story-pivot"></div>
                   <div className="carousel-vignette" aria-hidden="true"></div>
@@ -292,6 +298,7 @@ export function App() {
     <div id="top">
       <SiteHeader />
       <IntroSequence />
+      <div className="white-transition" id="white-transition" aria-hidden="true"></div>
       <main id="main-content">
         <StorySection />
         <ServicesSection />

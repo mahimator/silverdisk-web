@@ -34,6 +34,7 @@ function createListenerScope() {
 }
 
 export function initIntroSequence() {
+  const { listen, abort } = createListenerScope();
   const intro = $('#intro');
   const diskWrap = $('#disk-canvas-wrap');
   const fallback = $('#disk-fallback');
@@ -41,13 +42,26 @@ export function initIntroSequence() {
   const heroBottom = $('#hero-bottom');
   const wordCloud = $('#services-word-cloud');
   const spaceExit = $('#space-exit');
-  if (!intro || !diskWrap) return undefined;
+  const holdWrap = $('#launch-control-wrap');
+  const holdButton = $('#launch-hold');
+  const holdProgress = $('#launch-ring-progress');
+  const whiteTransition = $('#white-transition');
+  if (!intro || !diskWrap || !holdButton || !holdProgress || !whiteTransition) {
+    abort();
+    return undefined;
+  }
 
   let diskScene = null;
   let floatTween = null;
-  let cinematic = null;
+  let reloadTimeline = null;
+  let chargeTween = null;
+  let vibrationPosition = null;
+  let vibrationRotation = null;
+  let launchTimeline = null;
+  let phase = 'hero';
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reducedMotion = motionPreference.matches;
+  const ringLength = 2 * Math.PI * 49;
 
   try {
     diskScene = createDiskScene(diskWrap);
@@ -74,109 +88,331 @@ export function initIntroSequence() {
 
   gsap.set(wordCloud, { autoAlpha: 0 });
   gsap.set(spaceExit, { autoAlpha: 0 });
+  gsap.set(whiteTransition, { autoAlpha: 0 });
+  gsap.set(holdWrap, { autoAlpha: 0 });
+  holdButton.disabled = true;
 
-  if (!reducedMotion) {
-    cinematic = gsap.timeline({
-      defaults: { ease: 'power2.inOut' },
-      scrollTrigger: {
-        trigger: intro,
-        start: 'top top',
-        end: () => `+=${window.innerHeight * 2}`,
-        pin: true,
-        scrub: 0.42,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        snap: {
-          snapTo: 'labelsDirectional',
-          duration: { min: 0.14, max: 0.36 },
-          delay: 0.04,
-          ease: 'power1.inOut',
-        },
-      },
-    });
+  function lockHero() {
+    document.documentElement.classList.add('hero-locked');
+    document.body.classList.add('hero-locked');
+  }
 
-    cinematic.addLabel('hero', 0);
+  function unlockHero() {
+    document.documentElement.classList.remove('hero-locked');
+    document.body.classList.remove('hero-locked');
+  }
 
-    // The cartridge shutter slides back, then snaps home with a tiny overshoot.
+  function stopVibration() {
+    vibrationPosition?.kill();
+    vibrationRotation?.kill();
+    vibrationPosition = null;
+    vibrationRotation = null;
     if (diskScene) {
-      cinematic
-        .to(diskScene.shutter.position, { y: 0.37, duration: 0.10, ease: 'power3.in' }, 0.025)
-        .to(diskScene.shutter.position, { y: -0.024, duration: 0.075, ease: 'power4.out' }, 0.125)
-        .to(diskScene.shutter.position, { y: 0, duration: 0.065, ease: 'back.out(2.2)' }, 0.20)
-        .to(diskScene.model.rotation, { x: 0, y: 0, z: 0, duration: 0.40, ease: 'power2.out' }, 0.20)
-        .to(diskScene.model.position, { x: 0, y: 0.035, z: -0.10, duration: 0.46, ease: 'power2.out' }, 0.20);
+      gsap.set(diskScene.model.position, { x: 0, y: 0.12, z: 0.88 });
+      gsap.set(diskScene.model.rotation, { x: 0, y: 0, z: 0 });
     }
+  }
 
-    // Clear the headline and bring in the real Silver Disc service vocabulary.
-    cinematic
-      .to(heroCopy, { autoAlpha: 0, y: -26, duration: 0.20 }, 0.40)
-      .to(heroBottom, { autoAlpha: 0, y: 22, duration: 0.18 }, 0.40)
-      .to(wordCloud, { autoAlpha: 0.17, duration: 0.28 }, 0.60);
-
-    // The complete hard-drive cartridge retreats and settles intact in the word field.
-    if (diskScene) {
-      cinematic
-        .to(diskScene.model.position, { x: 0, y: 0, z: -3.0, duration: 0.32, ease: 'power3.in' }, 0.66)
-        .to(diskScene.model.scale, { x: 0.72, y: 0.72, z: 0.72, duration: 0.32, ease: 'power3.in' }, 0.66);
-    } else {
-      cinematic.to(diskWrap, { scale: 1.08, duration: 0.45, ease: 'power2.out' }, 0.66);
+  function landOnWhatWeDo() {
+    phase = 'complete';
+    unlockHero();
+    const destination = $('#work');
+    if (destination) {
+      const top = window.scrollY + destination.getBoundingClientRect().top;
+      window.scrollTo({ top, left: 0, behavior: 'instant' });
     }
-
-    cinematic.addLabel('hardDrive', 1);
-
-    // The entire hard drive launches as one object, shell and platter together.
-    cinematic
-      .to(wordCloud, { autoAlpha: 0, duration: 0.16 }, 1.02)
-      .to(spaceExit, { autoAlpha: 1, duration: 0.10 }, 1.02)
-      .to('.space-exit-stars', { scale: 2.9, autoAlpha: 0.95, duration: 0.92, ease: 'power3.in' }, 1.02)
-      .to('.space-exit-streaks', { scale: 3.2, rotation: 24, autoAlpha: 0.95, duration: 0.92, ease: 'power3.in' }, 1.02);
-
-    if (diskScene) {
-      cinematic
-        .to(diskScene.model.position, { x: 5.2, y: 1.1, z: -175, duration: 0.92, ease: 'power4.in' }, 1.02)
-        .to(diskScene.model.rotation, {
-          x: diskScene.model.rotation.x + Math.PI * 8,
-          y: diskScene.model.rotation.y + Math.PI * 16,
-          z: diskScene.model.rotation.z + Math.PI * 24,
-          duration: 0.92,
-          ease: 'power4.in',
-        }, 1.02);
-    }
-    cinematic.to(diskWrap, { autoAlpha: 0, duration: 0.92, ease: 'power4.in' }, 1.02);
-    cinematic.to({}, { duration: 0.06 }, 1.94);
-    cinematic.addLabel('launch', 2);
-
-    cinematic.eventCallback('onUpdate', () => {
-      const time = cinematic?.time() ?? 0;
-      if (diskScene) {
-        diskScene.setShutterManual(time >= 0.02 && time <= 0.29);
-      }
+    diskScene?.dispose();
+    diskScene = null;
+    gsap.to(whiteTransition, {
+      autoAlpha: 0,
+      duration: reducedMotion ? 0.12 : 0.72,
+      ease: 'power2.out',
+      onComplete: () => whiteTransition.remove(),
     });
   }
+
+  function finishFlight() {
+    gsap.to(whiteTransition, {
+      autoAlpha: 1,
+      duration: reducedMotion ? 0.12 : 0.42,
+      ease: 'power2.in',
+      onComplete: landOnWhatWeDo,
+    });
+  }
+
+  function launchHardDrive() {
+    if (phase !== 'charging' && phase !== 'ready') return;
+    phase = 'launching';
+    chargeTween?.kill();
+    chargeTween = null;
+    stopVibration();
+    holdButton.disabled = true;
+    holdButton.classList.remove('is-charging');
+    gsap.set(holdProgress, { strokeDashoffset: 0 });
+    gsap.to(holdWrap, { autoAlpha: 0, duration: reducedMotion ? 0.08 : 0.18 });
+
+    if (!diskScene) {
+      gsap.to(diskWrap, {
+        autoAlpha: 0,
+        scale: 0.02,
+        duration: reducedMotion ? 0.08 : 0.72,
+        ease: 'expo.in',
+        onComplete: finishFlight,
+      });
+      return;
+    }
+
+    diskScene.setShutterManual(false);
+    const baseX = diskScene.model.position.x;
+    const baseY = diskScene.model.position.y;
+    const baseZ = diskScene.model.position.z;
+    const tl = gsap.timeline({ onComplete: finishFlight });
+    launchTimeline = tl;
+
+    if (!reducedMotion) {
+      tl.to(diskScene.model.position, {
+        x: baseX - 0.025,
+        y: baseY - 0.035,
+        z: baseZ + 0.16,
+        duration: 0.13,
+        ease: 'power4.in',
+      }, 0);
+      tl.to(diskScene.model.rotation, {
+        x: -0.13,
+        y: 0.18,
+        z: -0.11,
+        duration: 0.13,
+        ease: 'power4.in',
+      }, 0);
+      tl.to(spaceExit, { autoAlpha: 1, duration: 0.08 }, 0.08);
+      tl.to('.space-exit-stars', {
+        scale: 3.7,
+        autoAlpha: 1,
+        duration: 0.88,
+        ease: 'expo.in',
+      }, 0.12);
+      tl.to('.space-exit-streaks', {
+        scale: 4.4,
+        rotation: 36,
+        autoAlpha: 1,
+        duration: 0.88,
+        ease: 'expo.in',
+      }, 0.12);
+      tl.to(diskScene.model.position, {
+        x: 5.8,
+        y: 2.8,
+        z: -190,
+        duration: 0.88,
+        ease: 'expo.in',
+      }, 0.13);
+      tl.to(diskScene.model.rotation, {
+        x: Math.PI * 10,
+        y: Math.PI * 18,
+        z: Math.PI * 28,
+        duration: 0.88,
+        ease: 'power4.in',
+      }, 0.13);
+      tl.to(diskScene.model.scale, {
+        x: 0.008,
+        y: 0.008,
+        z: 0.008,
+        duration: 0.88,
+        ease: 'expo.in',
+      }, 0.13);
+      tl.to(diskWrap, { autoAlpha: 0, duration: 0.22 }, 0.78);
+    } else {
+      tl.to(diskWrap, { autoAlpha: 0, scale: 0.02, duration: 0.18, ease: 'power2.in' }, 0);
+      tl.to(spaceExit, { autoAlpha: 1, duration: 0.12 }, 0);
+    }
+  }
+
+  function startVibration() {
+    if (!diskScene || reducedMotion) return;
+    vibrationPosition = gsap.to(diskScene.model.position, {
+      x: 0.018,
+      y: 0.105,
+      duration: 0.038,
+      ease: 'sine.inOut',
+      repeat: -1,
+      yoyo: true,
+    });
+    vibrationRotation = gsap.to(diskScene.model.rotation, {
+      x: 0.004,
+      y: -0.006,
+      z: 0.003,
+      duration: 0.032,
+      ease: 'sine.inOut',
+      repeat: -1,
+      yoyo: true,
+    });
+  }
+
+  function cancelCharge() {
+    if (phase !== 'charging') return;
+    phase = 'ready';
+    chargeTween?.kill();
+    chargeTween = null;
+    holdButton.classList.remove('is-charging');
+    gsap.set(holdProgress, { strokeDashoffset: ringLength });
+    stopVibration();
+  }
+
+  function startCharge() {
+    if (phase !== 'ready' || holdButton.disabled) return;
+    phase = 'charging';
+    holdButton.classList.add('is-charging');
+    startVibration();
+    chargeTween = gsap.to(holdProgress, {
+      strokeDashoffset: 0,
+      duration: 3,
+      ease: 'none',
+      onComplete: launchHardDrive,
+    });
+  }
+
+  function startReload() {
+    if (phase !== 'hero') return;
+    phase = 'reloading';
+    lockHero();
+    floatTween?.kill();
+
+    if (diskScene) diskScene.setShutterManual(true);
+    const durationScale = reducedMotion ? 0.55 : 1;
+    const tl = gsap.timeline({
+      onComplete: () => {
+        phase = 'ready';
+        holdButton.disabled = false;
+        holdWrap.hidden = false;
+        gsap.fromTo(holdWrap,
+          { autoAlpha: 0, y: 16 },
+          { autoAlpha: 1, y: 0, duration: reducedMotion ? 0.18 : 0.48, ease: 'power3.out' }
+        );
+      },
+    });
+    reloadTimeline = tl;
+
+    if (diskScene) {
+      tl.to(diskScene.shutter.position, {
+        y: 0.37,
+        duration: 0.14 * durationScale,
+        ease: 'power3.in',
+      }, 0);
+      tl.to(diskScene.shutter.position, {
+        y: -0.024,
+        duration: 0.09 * durationScale,
+        ease: 'power4.out',
+      }, 0.14 * durationScale);
+      tl.to(diskScene.shutter.position, {
+        y: 0,
+        duration: 0.10 * durationScale,
+        ease: 'back.out(2.2)',
+      }, 0.23 * durationScale);
+      tl.to(diskScene.model.rotation, {
+        x: 0,
+        y: 0,
+        z: 0,
+        duration: 0.58 * durationScale,
+        ease: 'power3.out',
+      }, 0.33 * durationScale);
+      tl.to(diskScene.model.position, {
+        x: 0,
+        y: 0.12,
+        z: 0.88,
+        duration: 0.66 * durationScale,
+        ease: 'power3.out',
+      }, 0.34 * durationScale);
+      tl.to(diskScene.model.scale, {
+        x: 1.08,
+        y: 1.08,
+        z: 1.08,
+        duration: 0.66 * durationScale,
+        ease: 'power3.out',
+      }, 0.34 * durationScale);
+    } else {
+      tl.to(diskWrap, {
+        scale: 1.13,
+        duration: 0.66 * durationScale,
+        ease: 'power3.out',
+      }, 0.34 * durationScale);
+    }
+
+    tl.to(heroCopy, { autoAlpha: 0, y: -24, duration: 0.28 * durationScale }, 0.18 * durationScale);
+    tl.to(heroBottom, { autoAlpha: 0, y: 18, duration: 0.24 * durationScale }, 0.18 * durationScale);
+    tl.to(wordCloud, { autoAlpha: 0.17, duration: 0.48 * durationScale }, 0.25 * durationScale);
+  }
+
+  function handleWheel(event) {
+    if (phase === 'complete') return;
+    if (phase === 'hero' && event.deltaY > 3) startReload();
+    event.preventDefault();
+  }
+
+  let touchStartY = 0;
+  listen(window, 'wheel', handleWheel, { passive: false });
+  listen(window, 'touchstart', (event) => {
+    touchStartY = event.touches[0]?.clientY ?? 0;
+  }, { passive: true });
+  listen(window, 'touchmove', (event) => {
+    if (phase === 'complete') return;
+    const y = event.touches[0]?.clientY ?? touchStartY;
+    if (phase === 'hero' && touchStartY - y > 8) startReload();
+    event.preventDefault();
+    touchStartY = y;
+  }, { passive: false });
+
+  listen(window, 'keydown', (event) => {
+    if (phase === 'complete' || holdButton.contains(event.target)) return;
+    if (phase === 'hero' && ['ArrowDown', 'PageDown', ' '].includes(event.key)) startReload();
+    if (phase !== 'complete' && ['ArrowDown', 'PageDown', ' ', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+    }
+  });
+
+  listen(holdButton, 'pointerdown', (event) => {
+    event.preventDefault();
+    startCharge();
+    try { holdButton.setPointerCapture(event.pointerId); } catch {}
+  });
+  listen(window, 'pointerup', cancelCharge);
+  listen(window, 'pointercancel', cancelCharge);
+  listen(holdButton, 'lostpointercapture', cancelCharge);
+  listen(holdButton, 'keydown', (event) => {
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      startCharge();
+    }
+  });
+  listen(holdButton, 'keyup', (event) => {
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      cancelCharge();
+    }
+  });
+  listen(holdButton, 'blur', cancelCharge);
 
   const resize = () => diskScene?.resize();
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
   resizeObserver?.observe(diskWrap);
   window.addEventListener('resize', resize, { passive: true });
 
-  const onMotionPreferenceChange = () => {
-    diskScene?.setSpin(!motionPreference.matches);
-    if (motionPreference.matches) floatTween?.pause();
-    else floatTween?.resume();
-  };
+  const onMotionPreferenceChange = () => diskScene?.setSpin(!motionPreference.matches);
   motionPreference.addEventListener?.('change', onMotionPreferenceChange);
 
   return () => {
+    unlockHero();
     resizeObserver?.disconnect();
     window.removeEventListener('resize', resize);
     motionPreference.removeEventListener?.('change', onMotionPreferenceChange);
-    cinematic?.scrollTrigger?.kill();
-    cinematic?.kill();
+    abort();
+    reloadTimeline?.kill();
+    chargeTween?.kill();
+    vibrationPosition?.kill();
+    vibrationRotation?.kill();
+    launchTimeline?.kill();
     floatTween?.kill();
     diskScene?.dispose();
   };
 }
-
 export function initStoryCarousel() {
   const { listen, abort } = createListenerScope();
   let isActive = true;
@@ -266,11 +502,11 @@ function updateStoryGeometry() {
   if (!storyCards.length) return;
   const width = stage.clientWidth || window.innerWidth;
   const height = stage.clientHeight || window.innerHeight;
-  radius = clamp(width * .43, 340, 630);
-  cardArcAngle = Math.min(SLOT_ANGLE * .82, 42);
+  radius = clamp(width * .47, 350, 760);
+  cardArcAngle = Math.min(SLOT_ANGLE * .82, 46);
   const arcRadians = cardArcAngle * Math.PI / 180;
   cardWidth = radius * arcRadians;
-  if (width < 760) cardWidth = Math.min(cardWidth, width * .76);
+  if (width < 760) cardWidth = Math.min(cardWidth, width * .82);
   cardHeight = Math.min(cardWidth * .62, height * .47);
   const sliceArc = (cardWidth / radius) / SLICES_PER_CARD;
   const sliceWidth = radius * sliceArc + .9;

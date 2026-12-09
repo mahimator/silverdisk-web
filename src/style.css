@@ -632,3 +632,39 @@ body.modal-open .site-header{opacity:0;pointer-events:none}
   .disk-canvas-wrap{height:83svh;top:49%}
   .hero-bottom{bottom:23px}
 }
+
+
+/* Hold-to-launch interaction and full-page transition */
+html.hero-locked,body.hero-locked{height:100svh;overflow:hidden;overscroll-behavior:none}
+.launch-control-wrap{position:absolute;z-index:12;left:50%;bottom:clamp(24px,4vh,46px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center}
+.launch-control-wrap[hidden]{display:none!important}
+.launch-hold{position:relative;display:grid;place-items:center;width:112px;height:112px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 40px rgba(0,0,0,.38);transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+.launch-hold:hover{background:rgba(255,255,255,.08)}
+.launch-hold:active,.launch-hold.is-charging{transform:scale(.97);background:rgba(255,255,255,.12)}
+.launch-hold:disabled{cursor:default;opacity:.75}
+.launch-hold-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+.launch-ring-track,.launch-ring-progress{fill:none;stroke-width:2.5}
+.launch-ring-track{stroke:rgba(255,255,255,.25)}
+.launch-ring-progress{stroke:#fff;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(255,255,255,.7))}
+.launch-hold>span{position:relative;z-index:1;font-size:10px;line-height:1.2;font-weight:700;letter-spacing:.12em}
+.launch-control-wrap>p{margin:0;color:#999;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.launch-hold.is-charging .launch-ring-progress{filter:drop-shadow(0 0 9px rgba(255,255,255,.95))}
+.white-transition{position:fixed;z-index:300;inset:0;background:#fff;opacity:0;visibility:hidden;pointer-events:none}
+.space-exit{background:radial-gradient(circle at 50% 50%,#06171c 0%,#02090b 42%,#000 76%)}
+.space-exit-stars{background-image:radial-gradient(circle,rgba(207,250,255,.95) 0 .9px,transparent 1.2px),radial-gradient(circle,rgba(73,226,255,.78) 0 .8px,transparent 1.1px)}
+.space-exit-streaks{background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 1.1deg,rgba(83,231,255,.9) 1.15deg 1.24deg,rgba(238,253,255,.96) 1.26deg 1.34deg,transparent 1.4deg 3.1deg);filter:blur(.2px)}
+
+/* The story carousel breaks out to the viewport so the cylinder bends at the edges. */
+.story-carousel{width:100vw;margin-left:calc(clamp(22px,6.2vw,100px) * -1)}
+.carousel-topline,.carousel-control-row{margin-left:clamp(22px,6.2vw,100px);margin-right:clamp(22px,6.2vw,100px)}
+.story-stage{width:100vw;max-width:100vw;perspective:1250px;perspective-origin:50% 48%}
+.carousel-vignette{background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,0) 9%,rgba(255,255,255,0) 91%,#fff 100%)}
+@media (max-width:760px){
+ .launch-control-wrap{bottom:20px}
+ .launch-hold{width:98px;height:98px}
+ .launch-hold>span{font-size:9px}
+ .launch-control-wrap>p{font-size:9px}
+ .story-carousel{width:100vw;margin-left:-20px}
+ .carousel-topline,.carousel-control-row{margin-left:20px;margin-right:20px}
+ .story-stage{width:100vw;perspective:900px;perspective-origin:50% 48%}
+}

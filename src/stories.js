@@ -13,7 +13,7 @@ export const stories = [
     badge: 'BRAND STORY',
     title: 'More customers. More clothes. More smiles.',
     tags: 'Retail · Outreach · Customer support · CRM',
-    oneLiner: 'Outreach automation, a customer support module and CRM setup.',
+    oneLiner: 'We helped the Lalvanis reach more customers, sell more clothes and trade more smiles.',
     image: '/stories/lead-intake.svg',
     imageAlt: 'A customer outreach and lead management workflow',
     summary: 'Helped the Lalvanis reach more customers, sell more clothes and trade more smiles. Because the best part of a growing business is still the people who walk through the door.',
