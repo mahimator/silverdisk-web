@@ -46,8 +46,6 @@ export function initIntroSequence() {
   let diskScene = null;
   let floatTween = null;
   let cinematic = null;
-  let isSeparated = false;
-  let cartridgeHidden = false;
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reducedMotion = motionPreference.matches;
 
@@ -106,29 +104,27 @@ export function initIntroSequence() {
         .to(diskScene.shutter.position, { y: -0.024, duration: 0.075, ease: 'power4.out' }, 0.125)
         .to(diskScene.shutter.position, { y: 0, duration: 0.065, ease: 'back.out(2.2)' }, 0.20)
         .to(diskScene.model.rotation, { x: 0, y: 0, z: 0, duration: 0.40, ease: 'power2.out' }, 0.20)
-        .to(diskScene.model.position, { x: 0, y: -0.035, z: -0.10, duration: 0.46, ease: 'power2.out' }, 0.20);
+        .to(diskScene.model.position, { x: 0, y: 0.035, z: -0.10, duration: 0.46, ease: 'power2.out' }, 0.20);
     }
 
-    // Let the hero typography clear, then bring in the service vocabulary.
+    // Clear the headline and bring in the real Silver Disc service vocabulary.
     cinematic
       .to(heroCopy, { autoAlpha: 0, y: -26, duration: 0.20 }, 0.40)
       .to(heroBottom, { autoAlpha: 0, y: 22, duration: 0.18 }, 0.40)
       .to(wordCloud, { autoAlpha: 0.17, duration: 0.28 }, 0.60);
 
-    // The cartridge retreats. Its platter is detached in world space and comes forward alone.
+    // The complete hard-drive cartridge retreats and settles intact in the word field.
     if (diskScene) {
       cinematic
-        .to(diskScene.model.position, { x: -0.22, y: 0.10, z: -4.4, duration: 0.32, ease: 'power3.in' }, 0.66)
-        .to(diskScene.model.scale, { x: 0.62, y: 0.62, z: 0.62, duration: 0.32, ease: 'power3.in' }, 0.66)
-        .to(diskScene.disc.position, { x: 0, y: 0, z: 0.30, duration: 0.22, ease: 'power2.out' }, 0.78)
-        .to(diskScene.disc.scale, { x: 1.24, y: 1.24, z: 1.24, duration: 0.22, ease: 'power2.out' }, 0.78);
+        .to(diskScene.model.position, { x: 0, y: 0, z: -3.0, duration: 0.32, ease: 'power3.in' }, 0.66)
+        .to(diskScene.model.scale, { x: 0.72, y: 0.72, z: 0.72, duration: 0.32, ease: 'power3.in' }, 0.66);
     } else {
       cinematic.to(diskWrap, { scale: 1.08, duration: 0.45, ease: 'power2.out' }, 0.66);
     }
 
-    cinematic.addLabel('discOnly', 1);
+    cinematic.addLabel('hardDrive', 1);
 
-    // The next scroll launches only the optical disc into a fast starfield exit.
+    // The entire hard drive launches as one object, shell and platter together.
     cinematic
       .to(wordCloud, { autoAlpha: 0, duration: 0.16 }, 1.02)
       .to(spaceExit, { autoAlpha: 1, duration: 0.10 }, 1.02)
@@ -137,37 +133,23 @@ export function initIntroSequence() {
 
     if (diskScene) {
       cinematic
-        .to(diskScene.disc.position, { x: 4.5, y: 0.8, z: -145, duration: 0.92, ease: 'power4.in' }, 1.02)
-        .to(diskScene.disc.rotation, {
-          x: diskScene.disc.rotation.x + Math.PI * 8,
-          y: diskScene.disc.rotation.y + Math.PI * 16,
-          z: diskScene.disc.rotation.z + Math.PI * 24,
+        .to(diskScene.model.position, { x: 5.2, y: 1.1, z: -175, duration: 0.92, ease: 'power4.in' }, 1.02)
+        .to(diskScene.model.rotation, {
+          x: diskScene.model.rotation.x + Math.PI * 8,
+          y: diskScene.model.rotation.y + Math.PI * 16,
+          z: diskScene.model.rotation.z + Math.PI * 24,
           duration: 0.92,
           ease: 'power4.in',
         }, 1.02);
     }
-    cinematic.to(diskWrap, { scale: 0.035, autoAlpha: 0, duration: 0.92, ease: 'power4.in' }, 1.02);
+    cinematic.to(diskWrap, { autoAlpha: 0, duration: 0.92, ease: 'power4.in' }, 1.02);
     cinematic.to({}, { duration: 0.06 }, 1.94);
     cinematic.addLabel('launch', 2);
 
     cinematic.eventCallback('onUpdate', () => {
       const time = cinematic?.time() ?? 0;
-
       if (diskScene) {
-        const shutterIsManual = time >= 0.02 && time <= 0.29;
-        diskScene.setShutterManual(shutterIsManual);
-
-        const shouldSeparate = time >= 0.78;
-        if (shouldSeparate !== isSeparated) {
-          diskScene.setDiscSeparated(shouldSeparate);
-          isSeparated = shouldSeparate;
-        }
-
-        const shouldHideCartridge = time >= 0.99;
-        if (shouldHideCartridge !== cartridgeHidden) {
-          diskScene.setCartridgeVisible(!shouldHideCartridge);
-          cartridgeHidden = shouldHideCartridge;
-        }
+        diskScene.setShutterManual(time >= 0.02 && time <= 0.29);
       }
     });
   }

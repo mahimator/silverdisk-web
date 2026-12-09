@@ -1430,26 +1430,6 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       state.shutterManual = Boolean(enabled);
     }
 
-    let discSeparated = false;
-    function setDiscSeparated(separated) {
-      const next = Boolean(separated);
-      if (next === discSeparated) return;
-      if (next) {
-        scene.updateMatrixWorld(true);
-        scene.attach(discGroup);
-      } else {
-        cartridge.attach(discGroup);
-        discGroup.position.set(DISC_CX, DISC_CY, 0.010);
-        discGroup.rotation.set(0, 0, 0);
-        discGroup.scale.set(1, 1, 1);
-      }
-      discSeparated = next;
-    }
-
-    function setCartridgeVisible(visible) {
-      cartridge.visible = Boolean(visible);
-    }
-
     function setSpin(enabled) {
       state.spin = Boolean(enabled);
     }
@@ -1485,13 +1465,10 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       renderer,
       controls,
       model: cartridge,
-      disc: discGroup,
       shutter: shutterGroup,
       setInteractive,
       setShutterOpen,
       setShutterManual,
-      setDiscSeparated,
-      setCartridgeVisible,
       setSpin,
       resize,
       dispose() {
