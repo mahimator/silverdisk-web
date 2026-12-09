@@ -36,63 +36,23 @@ function IntroSequence() {
         <p className="hero-brand-line">Build the brand. Don't just dress it.</p>
       </div>
       <div className="service-word-cloud" id="services-word-cloud" aria-hidden="true">
-        <span className="cloud-word cloud-xl">OPERATIONS</span>
-        <span className="cloud-word cloud-lg">REVENUE</span>
-        <span className="cloud-word cloud-md">CRM</span>
-        <span className="cloud-word cloud-sm">LEAD CAPTURE</span>
-        <span className="cloud-word cloud-xl">AUTOMATION</span>
-        <span className="cloud-word cloud-lg">BRAND</span>
-        <span className="cloud-word cloud-md">FOLLOW-UP</span>
-        <span className="cloud-word cloud-sm">CUSTOMER SUPPORT</span>
-        <span className="cloud-word cloud-lg">WORKFLOWS</span>
-        <span className="cloud-word cloud-xl">SYSTEMS</span>
-        <span className="cloud-word cloud-md">INTEGRATIONS</span>
-        <span className="cloud-word cloud-sm">QUOTATIONS</span>
-        <span className="cloud-word cloud-lg">IDENTITY</span>
-        <span className="cloud-word cloud-md">CREATIVE DIRECTION</span>
-        <span className="cloud-word cloud-xl">EXPERIENCE</span>
-        <span className="cloud-word cloud-sm">DASHBOARDS</span>
-        <span className="cloud-word cloud-md">AI WORKFLOWS</span>
-        <span className="cloud-word cloud-lg">WEB DESIGN</span>
-        <span className="cloud-word cloud-sm">APPROVALS</span>
-        <span className="cloud-word cloud-md">MOTION</span>
-        <span className="cloud-word cloud-lg">DIGITAL</span>
-        <span className="cloud-word cloud-sm">SOPs</span>
-        <span className="cloud-word cloud-md">3D / VFX</span>
-        <span className="cloud-word cloud-sm">TEAM TRAINING</span>
-        <span className="cloud-word cloud-md">DATA</span>
-        <span className="cloud-word cloud-lg">SALES</span>
-        <span className="cloud-word cloud-sm">E-COMMERCE</span>
-        <span className="cloud-word cloud-md">PROCESS AUDITS</span>
-        <span className="cloud-word cloud-sm">CAMPAIGNS</span>
-        <span className="cloud-word cloud-md">HUMAN OVERSIGHT</span>
-        <span className="cloud-word cloud-lg">MEDIA</span>
-        <span className="cloud-word cloud-sm">CUSTOMER JOURNEYS</span>
+        <span className="cloud-word cloud-xl">OPERATIONS</span><span className="cloud-word cloud-lg">REVENUE</span><span className="cloud-word cloud-md">CRM</span><span className="cloud-word cloud-sm">LEAD CAPTURE</span>
+        <span className="cloud-word cloud-xl">AUTOMATION</span><span className="cloud-word cloud-lg">BRAND</span><span className="cloud-word cloud-md">FOLLOW-UP</span><span className="cloud-word cloud-sm">CUSTOMER SUPPORT</span>
+        <span className="cloud-word cloud-lg">WORKFLOWS</span><span className="cloud-word cloud-xl">SYSTEMS</span><span className="cloud-word cloud-md">INTEGRATIONS</span><span className="cloud-word cloud-sm">QUOTATIONS</span>
+        <span className="cloud-word cloud-lg">IDENTITY</span><span className="cloud-word cloud-md">CREATIVE DIRECTION</span><span className="cloud-word cloud-xl">EXPERIENCE</span><span className="cloud-word cloud-sm">DASHBOARDS</span>
+        <span className="cloud-word cloud-md">AI WORKFLOWS</span><span className="cloud-word cloud-lg">WEB DESIGN</span><span className="cloud-word cloud-sm">APPROVALS</span><span className="cloud-word cloud-md">MOTION</span>
+        <span className="cloud-word cloud-lg">DIGITAL</span><span className="cloud-word cloud-sm">SOPs</span><span className="cloud-word cloud-md">3D / VFX</span><span className="cloud-word cloud-sm">TEAM TRAINING</span>
+        <span className="cloud-word cloud-md">DATA</span><span className="cloud-word cloud-lg">SALES</span><span className="cloud-word cloud-sm">E-COMMERCE</span><span className="cloud-word cloud-md">PROCESS AUDITS</span>
+        <span className="cloud-word cloud-sm">CAMPAIGNS</span><span className="cloud-word cloud-md">HUMAN OVERSIGHT</span><span className="cloud-word cloud-lg">MEDIA</span><span className="cloud-word cloud-sm">CUSTOMER JOURNEYS</span>
       </div>
-      <div className="space-exit" id="space-exit" aria-hidden="true">
-        <div className="space-exit-stars stars-back"></div>
-        <div className="space-exit-stars stars-front"></div>
-        <div className="space-exit-streaks"></div>
-      </div>
-      <div className="disk-canvas-wrap" id="disk-canvas-wrap" role="img" aria-label="Three-dimensional Silver Disc hard drive with its optical platter rotating inside the casing">
-        <img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc hard drive" />
+      <div className="disk-home-slot" id="disk-home-slot">
+        <div className="disk-canvas-wrap" id="disk-canvas-wrap" role="img" aria-label="Three-dimensional Silver Disc hard drive with its optical platter rotating inside the casing">
+          <img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc hard drive" />
+        </div>
       </div>
       <div className="hero-bottom" id="hero-bottom">
         <p>Connected sales systems, practical automation and digital experiences, built around how your team works.</p>
-        <div className="hero-actions">
-          <a className="hero-work-link" href="#work">See the work <span aria-hidden="true">↘</span></a>
-          <a className="hero-contact-link" href="#contact">Start a conversation <span aria-hidden="true">↗</span></a>
-        </div>
-      </div>
-      <div className="launch-control-wrap" id="launch-control-wrap" hidden>
-        <button className="launch-hold" id="launch-hold" type="button" aria-label="Press and hold for three seconds to launch the Silver Disc hard drive">
-          <svg className="launch-hold-ring" viewBox="0 0 112 112" aria-hidden="true">
-            <circle className="launch-ring-track" cx="56" cy="56" r="49" />
-            <circle className="launch-ring-progress" id="launch-ring-progress" cx="56" cy="56" r="49" strokeDasharray="307.88" strokeDashoffset="307.88" />
-          </svg>
-          <span>HOLD<br />TO LAUNCH</span>
-        </button>
-        <p>Hold for 3 seconds</p>
+        <div className="hero-actions"><a className="hero-work-link" href="#work">See the work <span aria-hidden="true">↘</span></a><a className="hero-contact-link" href="#contact">Start a conversation <span aria-hidden="true">↗</span></a></div>
       </div>
     </section>
   );
@@ -121,12 +81,13 @@ function StorySection() {
                 <div className="carousel-topline"><span>GOOD PEOPLE. BETTER SYSTEMS.</span><span>DRAG TO EXPLORE · SELECT A STORY</span></div>
                 <div className="story-stage" id="story-stage" tabIndex={0} aria-label="Silver Disc brand stories">
                   <div className="cylinder-pivot" id="story-pivot"></div>
+                  <div className="story-drive-dock" id="story-drive-dock" aria-hidden="true"></div>
                   <div className="carousel-vignette" aria-hidden="true"></div>
                 </div>
                 <div className="carousel-control-row">
                   <p className="carousel-hint">Less chasing for the team. Better moments for the customer.</p>
                   <div className="carousel-navigation">
-                    <span className="carousel-counter" id="story-counter">01 <i>/</i> 04</span>
+                    <span className="carousel-counter" id="story-counter">01 <i>/</i> 10</span>
                     <button className="carousel-button" id="story-prev" type="button" aria-label="Previous story">←</button>
                     <button className="carousel-button" id="story-next" type="button" aria-label="Next story">→</button>
                   </div>
