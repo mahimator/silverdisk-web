@@ -1426,6 +1426,30 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       state.shutterOpen = Boolean(open);
     }
 
+    function setShutterManual(enabled) {
+      state.shutterManual = Boolean(enabled);
+    }
+
+    let discSeparated = false;
+    function setDiscSeparated(separated) {
+      const next = Boolean(separated);
+      if (next === discSeparated) return;
+      if (next) {
+        scene.updateMatrixWorld(true);
+        scene.attach(discGroup);
+      } else {
+        cartridge.attach(discGroup);
+        discGroup.position.set(DISC_CX, DISC_CY, 0.010);
+        discGroup.rotation.set(0, 0, 0);
+        discGroup.scale.set(1, 1, 1);
+      }
+      discSeparated = next;
+    }
+
+    function setCartridgeVisible(visible) {
+      cartridge.visible = Boolean(visible);
+    }
+
     function setSpin(enabled) {
       state.spin = Boolean(enabled);
     }
@@ -1442,9 +1466,11 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
         platterMat.uniforms.uSpinAngle.value = discGroup.rotation.z;
       }
 
-      const targetShutterY = state.shutterOpen ? 0.34 : 0;
-      shutterY += (targetShutterY - shutterY) * Math.min(1, dt * 8);
-      shutterGroup.position.y = shutterY;
+      if (!state.shutterManual) {
+        const targetShutterY = state.shutterOpen ? 0.34 : 0;
+        shutterY += (targetShutterY - shutterY) * Math.min(1, dt * 8);
+        shutterGroup.position.y = shutterY;
+      }
 
       controls.update();
       renderer.render(scene, camera);
@@ -1459,8 +1485,13 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       renderer,
       controls,
       model: cartridge,
+      disc: discGroup,
+      shutter: shutterGroup,
       setInteractive,
       setShutterOpen,
+      setShutterManual,
+      setDiscSeparated,
+      setCartridgeVisible,
       setSpin,
       resize,
       dispose() {

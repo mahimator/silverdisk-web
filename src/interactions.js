@@ -34,24 +34,32 @@ function createListenerScope() {
 }
 
 export function initIntroSequence() {
+  const intro = $('#intro');
   const diskWrap = $('#disk-canvas-wrap');
   const fallback = $('#disk-fallback');
-  if (!diskWrap) return undefined;
+  const heroCopy = $('#intro-copy');
+  const heroBottom = $('#hero-bottom');
+  const wordCloud = $('#services-word-cloud');
+  const spaceExit = $('#space-exit');
+  if (!intro || !diskWrap) return undefined;
 
   let diskScene = null;
   let floatTween = null;
+  let cinematic = null;
+  let isSeparated = false;
+  let cartridgeHidden = false;
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = motionPreference.matches;
 
   try {
-    // The existing procedural cartridge is the hero artwork, already in motion.
     diskScene = createDiskScene(diskWrap);
     diskScene.model.position.set(0, 0, 0);
     diskScene.model.rotation.set(-0.075, 0.12, -0.018);
-    diskScene.setInteractive(true);
-    diskScene.setSpin(!motionPreference.matches);
+    diskScene.setInteractive(false);
+    diskScene.setSpin(!reducedMotion);
+    diskScene.setShutterOpen(false);
     fallback?.classList.remove('is-visible');
 
-    // The cartridge drifts gently while its optical platter rotates independently.
     floatTween = gsap.to(diskScene.model.position, {
       y: 0.035,
       duration: 4.8,
@@ -59,11 +67,108 @@ export function initIntroSequence() {
       yoyo: true,
       repeat: -1,
     });
-    if (motionPreference.matches) floatTween.pause();
+    if (reducedMotion) floatTween.pause();
   } catch (error) {
     console.error('The Silver Disc 3D scene could not start; showing the supplied render instead.', error);
     diskWrap.dataset.webglUnavailable = 'true';
     fallback?.classList.add('is-visible');
+  }
+
+  gsap.set(wordCloud, { autoAlpha: 0 });
+  gsap.set(spaceExit, { autoAlpha: 0 });
+
+  if (!reducedMotion) {
+    cinematic = gsap.timeline({
+      defaults: { ease: 'power2.inOut' },
+      scrollTrigger: {
+        trigger: intro,
+        start: 'top top',
+        end: () => `+=${window.innerHeight * 2}`,
+        pin: true,
+        scrub: 0.42,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        snap: {
+          snapTo: 'labelsDirectional',
+          duration: { min: 0.14, max: 0.36 },
+          delay: 0.04,
+          ease: 'power1.inOut',
+        },
+      },
+    });
+
+    cinematic.addLabel('hero', 0);
+
+    // The cartridge shutter slides back, then snaps home with a tiny overshoot.
+    if (diskScene) {
+      cinematic
+        .to(diskScene.shutter.position, { y: 0.37, duration: 0.10, ease: 'power3.in' }, 0.025)
+        .to(diskScene.shutter.position, { y: -0.024, duration: 0.075, ease: 'power4.out' }, 0.125)
+        .to(diskScene.shutter.position, { y: 0, duration: 0.065, ease: 'back.out(2.2)' }, 0.20)
+        .to(diskScene.model.rotation, { x: 0, y: 0, z: 0, duration: 0.40, ease: 'power2.out' }, 0.20)
+        .to(diskScene.model.position, { x: 0, y: -0.035, z: -0.10, duration: 0.46, ease: 'power2.out' }, 0.20);
+    }
+
+    // Let the hero typography clear, then bring in the service vocabulary.
+    cinematic
+      .to(heroCopy, { autoAlpha: 0, y: -26, duration: 0.20 }, 0.40)
+      .to(heroBottom, { autoAlpha: 0, y: 22, duration: 0.18 }, 0.40)
+      .to(wordCloud, { autoAlpha: 1, duration: 0.28 }, 0.60);
+
+    // The cartridge retreats. Its platter is detached in world space and comes forward alone.
+    if (diskScene) {
+      cinematic
+        .to(diskScene.model.position, { x: -0.22, y: 0.10, z: -4.4, duration: 0.38, ease: 'power3.in' }, 0.66)
+        .to(diskScene.model.scale, { x: 0.62, y: 0.62, z: 0.62, duration: 0.38, ease: 'power3.in' }, 0.66)
+        .to(diskScene.disc.position, { x: 0, y: 0, z: 0.30, duration: 0.38, ease: 'power2.out' }, 0.78)
+        .to(diskScene.disc.scale, { x: 1.24, y: 1.24, z: 1.24, duration: 0.38, ease: 'power2.out' }, 0.78);
+    } else {
+      cinematic.to(diskWrap, { scale: 1.08, duration: 0.45, ease: 'power2.out' }, 0.66);
+    }
+
+    cinematic.addLabel('discOnly', 1);
+
+    // The next scroll launches only the optical disc into a fast starfield exit.
+    cinematic
+      .to(spaceExit, { autoAlpha: 1, duration: 0.10 }, 1.02)
+      .to('.space-exit-stars', { scale: 2.9, autoAlpha: 0.95, duration: 0.92, ease: 'power3.in' }, 1.02)
+      .to('.space-exit-streaks', { scale: 3.2, rotation: 24, autoAlpha: 0.95, duration: 0.92, ease: 'power3.in' }, 1.02);
+
+    if (diskScene) {
+      cinematic
+        .to(diskScene.disc.position, { x: 4.5, y: 0.8, z: -145, duration: 0.92, ease: 'power4.in' }, 1.02)
+        .to(diskScene.disc.rotation, {
+          x: diskScene.disc.rotation.x + Math.PI * 8,
+          y: diskScene.disc.rotation.y + Math.PI * 16,
+          z: diskScene.disc.rotation.z + Math.PI * 24,
+          duration: 0.92,
+          ease: 'power4.in',
+        }, 1.02);
+    }
+    cinematic.to(diskWrap, { scale: 0.035, autoAlpha: 0, duration: 0.92, ease: 'power4.in' }, 1.02);
+    cinematic.to({}, { duration: 0.06 }, 1.94);
+    cinematic.addLabel('launch', 2);
+
+    cinematic.eventCallback('onUpdate', () => {
+      const time = cinematic?.time() ?? 0;
+
+      if (diskScene) {
+        const shutterIsManual = time >= 0.02 && time <= 0.29;
+        diskScene.setShutterManual(shutterIsManual);
+
+        const shouldSeparate = time >= 0.78;
+        if (shouldSeparate !== isSeparated) {
+          diskScene.setDiscSeparated(shouldSeparate);
+          isSeparated = shouldSeparate;
+        }
+
+        const shouldHideCartridge = time >= 0.99;
+        if (shouldHideCartridge !== cartridgeHidden) {
+          diskScene.setCartridgeVisible(!shouldHideCartridge);
+          cartridgeHidden = shouldHideCartridge;
+        }
+      }
+    });
   }
 
   const resize = () => diskScene?.resize();
@@ -82,6 +187,8 @@ export function initIntroSequence() {
     resizeObserver?.disconnect();
     window.removeEventListener('resize', resize);
     motionPreference.removeEventListener?.('change', onMotionPreferenceChange);
+    cinematic?.scrollTrigger?.kill();
+    cinematic?.kill();
     floatTween?.kill();
     diskScene?.dispose();
   };

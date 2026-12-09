@@ -33,13 +33,55 @@ function IntroSequence() {
     <section className="intro-sequence" id="intro" aria-label="Silver Disc introduction">
       <div className="hero-copy" id="intro-copy">
         <h1>Run the business.<br /><em>Not after it.</em></h1>
+        <p className="hero-brand-line">Build the brand. Don't just dress it.</p>
+      </div>
+
+      <div className="service-word-cloud" id="services-word-cloud" aria-hidden="true">
+        <span className="cloud-word cloud-xl">OPERATIONS</span>
+        <span className="cloud-word cloud-lg">REVENUE</span>
+        <span className="cloud-word cloud-md">CRM</span>
+        <span className="cloud-word cloud-sm">LEAD CAPTURE</span>
+        <span className="cloud-word cloud-xl">AUTOMATION</span>
+        <span className="cloud-word cloud-lg">BRAND</span>
+        <span className="cloud-word cloud-md">FOLLOW-UP</span>
+        <span className="cloud-word cloud-sm">CUSTOMER SUPPORT</span>
+        <span className="cloud-word cloud-lg">WORKFLOWS</span>
+        <span className="cloud-word cloud-xl">SYSTEMS</span>
+        <span className="cloud-word cloud-md">INTEGRATIONS</span>
+        <span className="cloud-word cloud-sm">QUOTATIONS</span>
+        <span className="cloud-word cloud-lg">IDENTITY</span>
+        <span className="cloud-word cloud-md">CREATIVE DIRECTION</span>
+        <span className="cloud-word cloud-xl">EXPERIENCE</span>
+        <span className="cloud-word cloud-sm">DASHBOARDS</span>
+        <span className="cloud-word cloud-md">AI WORKFLOWS</span>
+        <span className="cloud-word cloud-lg">WEB DESIGN</span>
+        <span className="cloud-word cloud-sm">APPROVALS</span>
+        <span className="cloud-word cloud-md">MOTION</span>
+        <span className="cloud-word cloud-lg">DIGITAL</span>
+        <span className="cloud-word cloud-sm">SOPs</span>
+        <span className="cloud-word cloud-md">3D / VFX</span>
+        <span className="cloud-word cloud-sm">TEAM TRAINING</span>
+        <span className="cloud-word cloud-md">DATA</span>
+        <span className="cloud-word cloud-lg">SALES</span>
+        <span className="cloud-word cloud-sm">E-COMMERCE</span>
+        <span className="cloud-word cloud-md">PROCESS AUDITS</span>
+        <span className="cloud-word cloud-sm">CAMPAIGNS</span>
+        <span className="cloud-word cloud-md">HUMAN OVERSIGHT</span>
+        <span className="cloud-word cloud-lg">MEDIA</span>
+        <span className="cloud-word cloud-sm">CUSTOMER JOURNEYS</span>
+      </div>
+
+      <div className="space-exit" id="space-exit" aria-hidden="true">
+        <div className="space-exit-stars stars-back"></div>
+        <div className="space-exit-stars stars-front"></div>
+        <div className="space-exit-streaks"></div>
       </div>
 
       <div className="disk-canvas-wrap" id="disk-canvas-wrap" role="img" aria-label="Three-dimensional Silver Disc cartridge with an automatically rotating optical disc">
         <img className="disk-fallback" id="disk-fallback" src="/disk-fallback.svg" alt="Silver Disc cartridge" />
       </div>
 
-      <div className="hero-bottom">
+      <div className="hero-bottom" id="hero-bottom">
         <p>Connected sales systems, practical automation and digital experiences, built around how your team works.</p>
         <div className="hero-actions">
           <a className="hero-work-link" href="#work">See the work <span aria-hidden="true">↘</span></a>
