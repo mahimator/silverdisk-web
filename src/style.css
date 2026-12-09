@@ -688,3 +688,63 @@ html.hero-locked,body.hero-locked{height:100svh;overflow:hidden;overscroll-behav
 }
 .disk-canvas-wrap.is-tunnel-flight canvas{width:100%;height:100%}
 .tunnel-active .site-header{opacity:0;pointer-events:none}
+
+
+/* The HDD travels from its hero mount into the live story cylinder. */
+.disk-home-slot{position:absolute;inset:0;pointer-events:none}
+.disk-canvas-wrap.is-tunnel-flight{
+  position:fixed!important;
+  inset:0!important;
+  left:0!important;
+  top:0!important;
+  width:100vw!important;
+  height:100svh!important;
+  max-width:none!important;
+  max-height:none!important;
+  transform:none!important;
+  z-index:240!important;
+  opacity:1!important;
+  pointer-events:none;
+  touch-action:none;
+}
+.disk-canvas-wrap.is-tunnel-flight canvas{width:100%;height:100%}
+.tunnel-active{background:#020609!important;overflow:hidden!important}
+.tunnel-active .site-header{opacity:0;pointer-events:none}
+
+.story-drive-dock{
+  position:absolute;
+  z-index:7;
+  left:50%;
+  top:46%;
+  width:min(460px,38vw);
+  height:min(310px,27vw);
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.disk-canvas-wrap.is-docked{
+  position:absolute!important;
+  inset:0!important;
+  left:0!important;
+  top:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  transform:none!important;
+  opacity:1!important;
+  pointer-events:none;
+}
+.disk-canvas-wrap.is-docked canvas{width:100%;height:100%}
+.card-group.is-center .card-strip{opacity:.2}
+.card-group.is-center .card-badge{opacity:.78}
+.story-stage{overflow:hidden}
+.carousel-vignette{z-index:5}
+
+@media (max-width:760px){
+  .story-drive-dock{
+    width:min(340px,82vw);
+    height:min(230px,54vw);
+    top:45%;
+  }
+  .disk-canvas-wrap.is-docked{inset:0!important}
+}
