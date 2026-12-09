@@ -54,6 +54,9 @@ export function initIntroSequence() {
   let phase = 'hero';
   const tunnelMotion = { progress: 0 };
   let touchLastY = 0;
+  let touchStageConsumed = false;
+  let wheelLastAt = 0;
+  let wheelStageConsumed = false;
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = motionPreference.matches;
 
@@ -155,7 +158,7 @@ export function initIntroSequence() {
       diskScene.setSpin(!reduced);
       diskScene.resize();
       if (!reduced) {
-        dockRotationTween = gsap.to(diskScene.model.rotation, { y: diskScene.model.rotation.y + Math.PI * 2, duration: 38, ease: 'none', repeat: -1 });
+        dockRotationTween = gsap.to(diskScene.model.rotation, { y: diskScene.model.rotation.y + Math.PI * 2, duration: 72, ease: 'none', repeat: -1 });
       }
     }
     phase = 'complete';
@@ -206,25 +209,48 @@ export function initIntroSequence() {
   function handleWheel(event) {
     if (phase === 'complete') return;
     event.preventDefault();
+    const now = performance.now();
+    if (now - wheelLastAt > 260) wheelStageConsumed = false;
+    wheelLastAt = now;
     const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
     const delta = event.deltaY * scale;
-    if (phase === 'hero' && delta > 2) startReload();
-    else if (phase === 'ready' && delta > 2) enterTunnel();
-    else if (phase === 'tunnel') updateTunnelProgress(delta);
+
+    // One continuous wheel/trackpad gesture can only advance one stage.
+    // This stops the tail of a long swipe from entering the tunnel immediately.
+    if (wheelStageConsumed) return;
+    if (phase === 'hero' && delta > 2) {
+      startReload();
+      wheelStageConsumed = true;
+    } else if (phase === 'ready' && delta > 2) {
+      enterTunnel();
+      wheelStageConsumed = true;
+    } else if (phase === 'tunnel') {
+      updateTunnelProgress(clamp(delta, -1200, 1200));
+    }
   }
   listen(window, 'wheel', handleWheel, { passive: false });
 
-  listen(window, 'touchstart', (event) => { touchLastY = event.touches[0]?.clientY ?? 0; }, { passive: true });
+  listen(window, 'touchstart', (event) => {
+    touchLastY = event.touches[0]?.clientY ?? 0;
+    touchStageConsumed = false;
+  }, { passive: true });
   listen(window, 'touchmove', (event) => {
     if (phase === 'complete') return;
     event.preventDefault();
     const y = event.touches[0]?.clientY ?? touchLastY;
     const delta = touchLastY - y;
-    if (phase === 'hero' && delta > 8) startReload();
-    else if (phase === 'ready' && delta > 8) enterTunnel();
-    else if (phase === 'tunnel') updateTunnelProgress(delta);
+    if (phase === 'hero' && delta > 8 && !touchStageConsumed) {
+      startReload();
+      touchStageConsumed = true;
+    } else if (phase === 'ready' && delta > 8 && !touchStageConsumed) {
+      enterTunnel();
+      touchStageConsumed = true;
+    } else if (phase === 'tunnel' && !touchStageConsumed) {
+      updateTunnelProgress(delta);
+    }
     touchLastY = y;
   }, { passive: false });
+  listen(window, 'touchend', () => { touchStageConsumed = false; }, { passive: true });
 
   listen(window, 'keydown', (event) => {
     if (phase === 'complete') return;
