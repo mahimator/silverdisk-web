@@ -121,6 +121,8 @@ export function initIntroSequence() {
       const top = window.scrollY + destination.getBoundingClientRect().top;
       window.scrollTo({ top, left: 0, behavior: 'instant' });
     }
+    diskWrap.classList.remove('is-tunnel-flight');
+    document.body.classList.remove('tunnel-active');
     diskScene?.dispose();
     diskScene = null;
     gsap.to(whiteTransition, {
@@ -163,67 +165,24 @@ export function initIntroSequence() {
     }
 
     diskScene.setShutterManual(false);
-    const baseX = diskScene.model.position.x;
-    const baseY = diskScene.model.position.y;
-    const baseZ = diskScene.model.position.z;
+    diskScene.setTunnelFlight(true);
+    diskWrap.classList.add('is-tunnel-flight');
+    document.body.classList.add('tunnel-active');
+
+    const travel = { progress: 0 };
+    const travelDuration = reducedMotion ? 0.55 : 2.8;
     const tl = gsap.timeline({ onComplete: finishFlight });
     launchTimeline = tl;
 
-    if (!reducedMotion) {
-      tl.to(diskScene.model.position, {
-        x: baseX - 0.025,
-        y: baseY - 0.035,
-        z: baseZ + 0.16,
-        duration: 0.13,
-        ease: 'power4.in',
-      }, 0);
-      tl.to(diskScene.model.rotation, {
-        x: -0.13,
-        y: 0.18,
-        z: -0.11,
-        duration: 0.13,
-        ease: 'power4.in',
-      }, 0);
-      tl.to(spaceExit, { autoAlpha: 1, duration: 0.08 }, 0.08);
-      tl.to('.space-exit-stars', {
-        scale: 3.7,
-        autoAlpha: 1,
-        duration: 0.88,
-        ease: 'expo.in',
-      }, 0.12);
-      tl.to('.space-exit-streaks', {
-        scale: 4.4,
-        rotation: 36,
-        autoAlpha: 1,
-        duration: 0.88,
-        ease: 'expo.in',
-      }, 0.12);
-      tl.to(diskScene.model.position, {
-        x: 5.8,
-        y: 2.8,
-        z: -190,
-        duration: 0.88,
-        ease: 'expo.in',
-      }, 0.13);
-      tl.to(diskScene.model.rotation, {
-        x: Math.PI * 10,
-        y: Math.PI * 18,
-        z: Math.PI * 28,
-        duration: 0.88,
-        ease: 'power4.in',
-      }, 0.13);
-      tl.to(diskScene.model.scale, {
-        x: 0.008,
-        y: 0.008,
-        z: 0.008,
-        duration: 0.88,
-        ease: 'expo.in',
-      }, 0.13);
-      tl.to(diskWrap, { autoAlpha: 0, duration: 0.22 }, 0.78);
-    } else {
-      tl.to(diskWrap, { autoAlpha: 0, scale: 0.02, duration: 0.18, ease: 'power2.in' }, 0);
-      tl.to(spaceExit, { autoAlpha: 1, duration: 0.12 }, 0);
-    }
+    // The camera starts well behind the HDD, then progressively catches it.
+    tl.to(travel, {
+      progress: 1,
+      duration: travelDuration,
+      ease: reducedMotion ? 'power1.inOut' : 'power2.in',
+      onUpdate: () => diskScene?.setTunnelFlightProgress(travel.progress),
+    }, 0);
+    // Hold on the bright portal for a beat before the page-wide white transition.
+    tl.to({}, { duration: reducedMotion ? 0.04 : 0.18 });
   }
 
   function startVibration() {

@@ -668,3 +668,23 @@ html.hero-locked,body.hero-locked{height:100svh;overflow:hidden;overscroll-behav
  .carousel-topline,.carousel-control-row{margin-left:20px;margin-right:20px}
  .story-stage{width:100vw;perspective:900px;perspective-origin:50% 48%}
 }
+
+
+/* Full-viewport chase-camera tunnel replaces the radial speed-line effect. */
+.disk-canvas-wrap.is-tunnel-flight{
+  position:fixed;
+  inset:0;
+  left:0;
+  top:0;
+  width:100vw;
+  height:100svh;
+  max-width:none;
+  max-height:none;
+  transform:none;
+  z-index:20;
+  opacity:1;
+  pointer-events:none;
+  touch-action:none;
+}
+.disk-canvas-wrap.is-tunnel-flight canvas{width:100%;height:100%}
+.tunnel-active .site-header{opacity:0;pointer-events:none}

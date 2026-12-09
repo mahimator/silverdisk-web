@@ -1403,6 +1403,362 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
     discGroup.add(spindleBore);
 
     // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // Curved image tunnel and third-person chase camera.
+    // Adapted from the supplied tunnel.html: the HDD follows a banked spline,
+    // while a trailing camera gradually closes the distance to the complete HDD.
+    // -------------------------------------------------------------------------
+    const tunnelGroup = new THREE.Group();
+    tunnelGroup.visible = false;
+    scene.add(tunnelGroup);
+
+    const tunnelCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 12),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0, -24),
+      new THREE.Vector3(24, 9, -65),
+      new THREE.Vector3(32, -12, -108),
+      new THREE.Vector3(-22, -16, -155),
+      new THREE.Vector3(-38, 14, -205),
+      new THREE.Vector3(14, 26, -255),
+      new THREE.Vector3(36, -18, -305),
+      new THREE.Vector3(-12, -8, -355),
+      new THREE.Vector3(0, 0, -408)
+    ], false, 'catmullrom', 0.5);
+    const tunnelLength = tunnelCurve.getLength();
+    const tunnelSegments = 480;
+    const tunnelFrames = tunnelCurve.computeFrenetFrames(tunnelSegments, false);
+    const tunnelHalfWidth = 6.4;
+    const tunnelHalfHeight = 4.6;
+    const tunnelMaterials = [];
+    const tunnelBaseOpacities = [];
+    const tunnelState = {
+      active: false,
+      progress: 0,
+      originalFov: camera.fov,
+      originalNear: camera.near,
+      originalFar: camera.far,
+      originalBackground: scene.background,
+      originalFog: scene.fog,
+    };
+
+    function sampleTunnelFrame(u) {
+      const t = THREE.MathUtils.clamp(u, 0, 1);
+      const index = Math.min(Math.round(t * tunnelSegments), tunnelSegments);
+      return {
+        pos: tunnelCurve.getPointAt(t),
+        T: tunnelFrames.tangents[index].clone(),
+        N: tunnelFrames.normals[index].clone(),
+        B: tunnelFrames.binormals[index].clone(),
+      };
+    }
+
+    function createTunnelPosterTexture(index) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 384;
+      const ctx = canvas.getContext('2d');
+      const dark = index % 2 === 0;
+      const base = dark ? '#111416' : '#e6e8e7';
+      const ink = dark ? '#eef4f3' : '#171b1d';
+      const accent = dark ? '#8bd9e8' : '#4a9eae';
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, 512, 384);
+
+      ctx.strokeStyle = dark ? 'rgba(225,242,244,.17)' : 'rgba(20,28,30,.17)';
+      ctx.lineWidth = 1;
+      for (let x = 24; x < 512; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 364); ctx.stroke();
+      }
+      for (let y = 28; y < 384; y += 32) {
+        ctx.beginPath(); ctx.moveTo(18, y); ctx.lineTo(494, y); ctx.stroke();
+      }
+
+      const labels = [
+        'REVENUE SYSTEMS', 'OPERATIONS', 'CUSTOMER JOURNEYS',
+        'CREATIVE DIRECTION', 'CONNECTED SYSTEMS', 'MEANCORE',
+        'AUTOMATION', 'DIGITAL EXPERIENCE'
+      ];
+      ctx.fillStyle = ink;
+      ctx.font = '700 35px Arial, sans-serif';
+      ctx.fillText(labels[index % labels.length], 32, 92, 448);
+      ctx.fillStyle = accent;
+      ctx.fillRect(32, 116, 128 + (index % 4) * 34, 4);
+
+      ctx.save();
+      ctx.translate(256, 244);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      for (let ring = 0; ring < 8; ring++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 24 + ring * 17, 0.12 + index * 0.16, Math.PI * 1.72 + index * 0.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = ink;
+      ctx.font = '500 12px Arial, sans-serif';
+      ctx.fillText('SILVER DISC  /  CONNECTED SYSTEMS', 32, 344);
+      ctx.fillStyle = accent;
+      ctx.font = '700 10px Arial, sans-serif';
+      ctx.fillText(String(index + 1).padStart(2, '0') + '  /  08', 420, 344);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return texture;
+    }
+
+    function addTunnelMaterial(index) {
+      const texture = createTunnelPosterTexture(index);
+      const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      tunnelMaterials.push(material);
+      tunnelBaseOpacities.push(index % 3 === 0 ? 0.58 : 0.42);
+      return material;
+    }
+
+    const posterMaterials = Array.from({ length: 8 }, (_, index) => addTunnelMaterial(index));
+    const sidePanelGeometry = new THREE.PlaneGeometry((tunnelLength / 38) * 0.94, tunnelHalfHeight * 0.88);
+    const horizontalPanelGeometry = new THREE.PlaneGeometry(tunnelHalfWidth * 0.88, (tunnelLength / 38) * 0.94);
+
+    const tunnelRibGeometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-tunnelHalfWidth, -tunnelHalfHeight, 0),
+      new THREE.Vector3(tunnelHalfWidth, -tunnelHalfHeight, 0),
+      new THREE.Vector3(tunnelHalfWidth, tunnelHalfHeight, 0),
+      new THREE.Vector3(-tunnelHalfWidth, tunnelHalfHeight, 0),
+    ]);
+    const tunnelRibMaterial = new THREE.LineBasicMaterial({
+      color: 0x9dcbd2,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    tunnelMaterials.push(tunnelRibMaterial);
+    tunnelBaseOpacities.push(0.38);
+
+    const tunnelRingCount = 38;
+    for (let ring = 1; ring < tunnelRingCount; ring++) {
+      const u = ring / tunnelRingCount;
+      const frame = sampleTunnelFrame(u);
+      const basis = new THREE.Matrix4().makeBasis(frame.B, frame.N, frame.T.clone().negate());
+      const ringQuaternion = new THREE.Quaternion().setFromRotationMatrix(basis);
+
+      if (ring % 2 === 0) {
+        const rib = new THREE.LineLoop(tunnelRibGeometry, tunnelRibMaterial);
+        rib.position.copy(frame.pos);
+        rib.quaternion.copy(ringQuaternion);
+        tunnelGroup.add(rib);
+      }
+
+      const wallSlots = [
+        { offset: new THREE.Vector3(-tunnelHalfWidth, tunnelHalfHeight * 0.48, 0), rotY: Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
+        { offset: new THREE.Vector3(-tunnelHalfWidth, -tunnelHalfHeight * 0.48, 0), rotY: Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
+        { offset: new THREE.Vector3(tunnelHalfWidth, tunnelHalfHeight * 0.48, 0), rotY: -Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
+        { offset: new THREE.Vector3(tunnelHalfWidth, -tunnelHalfHeight * 0.48, 0), rotY: -Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
+        { offset: new THREE.Vector3(-tunnelHalfWidth * 0.48, tunnelHalfHeight, 0), rotY: 0, rotX: Math.PI / 2, geo: horizontalPanelGeometry },
+        { offset: new THREE.Vector3(tunnelHalfWidth * 0.48, tunnelHalfHeight, 0), rotY: 0, rotX: Math.PI / 2, geo: horizontalPanelGeometry },
+        { offset: new THREE.Vector3(-tunnelHalfWidth * 0.48, -tunnelHalfHeight, 0), rotY: 0, rotX: -Math.PI / 2, geo: horizontalPanelGeometry },
+        { offset: new THREE.Vector3(tunnelHalfWidth * 0.48, -tunnelHalfHeight, 0), rotY: 0, rotX: -Math.PI / 2, geo: horizontalPanelGeometry },
+      ];
+
+      wallSlots.forEach((slot, slotIndex) => {
+        const materialIndex = (ring * 3 + slotIndex * 5) % posterMaterials.length;
+        const panel = new THREE.Mesh(slot.geo, posterMaterials[materialIndex]);
+        panel.position.copy(frame.pos).add(slot.offset.clone().applyQuaternion(ringQuaternion));
+        const localRotation = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(slot.rotX, slot.rotY, 0, 'YXZ')
+        );
+        panel.quaternion.copy(ringQuaternion).multiply(localRotation);
+        tunnelGroup.add(panel);
+      });
+    }
+
+    // Continuous corner rails make the tunnel read as a physical corridor.
+    const cornerRailMaterial = new THREE.MeshBasicMaterial({
+      color: 0xa9e7f2,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    tunnelMaterials.push(cornerRailMaterial);
+    tunnelBaseOpacities.push(0.44);
+    for (const xSign of [-1, 1]) {
+      for (const ySign of [-1, 1]) {
+        const railPoints = [];
+        for (let sample = 0; sample <= tunnelSegments; sample += 4) {
+          const frame = sampleTunnelFrame(sample / tunnelSegments);
+          railPoints.push(
+            frame.pos.clone()
+              .addScaledVector(frame.B, xSign * tunnelHalfWidth)
+              .addScaledVector(frame.N, ySign * tunnelHalfHeight)
+          );
+        }
+        const railCurve = new THREE.CatmullRomCurve3(railPoints);
+        const rail = new THREE.Mesh(
+          new THREE.TubeGeometry(railCurve, 240, 0.018, 6, false),
+          cornerRailMaterial
+        );
+        tunnelGroup.add(rail);
+      }
+    }
+
+    // Bright portal at the far end. Its glow blooms into the final white wipe.
+    const portalFrame = sampleTunnelFrame(0.998);
+    const portalBasis = new THREE.Matrix4().makeBasis(
+      portalFrame.B,
+      portalFrame.N,
+      portalFrame.T.clone().negate()
+    );
+    const portalGroup = new THREE.Group();
+    portalGroup.position.copy(portalFrame.pos);
+    portalGroup.quaternion.setFromRotationMatrix(portalBasis);
+    portalGroup.visible = false;
+    scene.add(portalGroup);
+
+    const portalCanvas = document.createElement('canvas');
+    portalCanvas.width = 512;
+    portalCanvas.height = 512;
+    const portalContext = portalCanvas.getContext('2d');
+    const portalGradient = portalContext.createRadialGradient(256, 256, 0, 256, 256, 256);
+    portalGradient.addColorStop(0, 'rgba(255,255,255,1)');
+    portalGradient.addColorStop(0.14, 'rgba(246,254,255,.98)');
+    portalGradient.addColorStop(0.34, 'rgba(164,235,248,.54)');
+    portalGradient.addColorStop(0.72, 'rgba(83,198,220,.14)');
+    portalGradient.addColorStop(1, 'rgba(0,0,0,0)');
+    portalContext.fillStyle = portalGradient;
+    portalContext.fillRect(0, 0, 512, 512);
+    const portalTexture = new THREE.CanvasTexture(portalCanvas);
+    portalTexture.colorSpace = THREE.SRGBColorSpace;
+
+    const portalGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 36),
+      new THREE.MeshBasicMaterial({
+        map: portalTexture,
+        transparent: true,
+        opacity: 0.96,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    portalGlow.position.z = 0.15;
+    portalGroup.add(portalGlow);
+
+    const portalCore = new THREE.Mesh(
+      new THREE.CircleGeometry(2.6, 96),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.96,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    portalCore.position.z = 0.12;
+    portalGroup.add(portalCore);
+
+    const portalRim = new THREE.Mesh(
+      new THREE.TorusGeometry(3.2, 0.055, 12, 128),
+      new THREE.MeshBasicMaterial({
+        color: 0xe6fbff,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    portalRim.position.z = 0.08;
+    portalGroup.add(portalRim);
+
+    const portalLight = new THREE.PointLight(0xdffaff, 26, 100, 1.35);
+    portalLight.position.copy(portalFrame.pos).addScaledVector(portalFrame.T, -2);
+    portalLight.visible = false;
+    scene.add(portalLight);
+
+    function setTunnelFlightProgress(progress) {
+      if (!tunnelState.active) return;
+      const p = THREE.MathUtils.clamp(progress, 0, 1);
+      tunnelState.progress = p;
+
+      const driveU = 0.035 + p * 0.95;
+      const chaseDistance = THREE.MathUtils.lerp(8.6, 1.15, Math.pow(p, 0.78));
+      const cameraU = THREE.MathUtils.clamp(driveU - chaseDistance / tunnelLength, 0.001, 0.995);
+
+      const driveFrame = sampleTunnelFrame(driveU);
+      const chaseFrame = sampleTunnelFrame(cameraU);
+      const aheadFrame = sampleTunnelFrame(Math.min(0.994, driveU + 0.035));
+
+      cartridge.position.copy(driveFrame.pos).addScaledVector(driveFrame.N, -0.56);
+      const driveBasis = new THREE.Matrix4().makeBasis(
+        driveFrame.B,
+        driveFrame.N,
+        driveFrame.T.clone().negate()
+      );
+      cartridge.quaternion.setFromRotationMatrix(driveBasis);
+      cartridge.rotateX(-0.28);
+
+      const cameraPosition = chaseFrame.pos.clone()
+        .addScaledVector(chaseFrame.N, 0.95)
+        .addScaledVector(chaseFrame.B, 0.08);
+      camera.up.copy(chaseFrame.N);
+      camera.position.copy(cameraPosition);
+
+      const lookTarget = cartridge.position.clone()
+        .lerp(aheadFrame.pos, 0.42)
+        .addScaledVector(driveFrame.N, 0.18);
+      const portalBlend = THREE.MathUtils.smoothstep(p, 0.68, 1) * 0.84;
+      lookTarget.lerp(portalFrame.pos, portalBlend);
+      camera.lookAt(lookTarget);
+
+      const tunnelFade = THREE.MathUtils.clamp(p * 7.5, 0, 1);
+      tunnelMaterials.forEach((material, index) => {
+        material.opacity = tunnelBaseOpacities[index] * tunnelFade;
+      });
+      portalGlow.material.opacity = 0.72 + p * 0.28;
+      portalCore.material.opacity = 0.65 + p * 0.35;
+      portalLight.intensity = 18 + p * 24;
+    }
+
+    function setTunnelFlight(active) {
+      const next = Boolean(active);
+      if (next === tunnelState.active) return;
+      tunnelState.active = next;
+      tunnelGroup.visible = next;
+      portalGroup.visible = next;
+      portalLight.visible = next;
+
+      if (next) {
+        controls.enabled = false;
+        camera.fov = 56;
+        camera.near = 0.1;
+        camera.far = 560;
+        camera.updateProjectionMatrix();
+        scene.background = new THREE.Color(0x02070a);
+        scene.fog = new THREE.FogExp2(0x02070a, 0.0034);
+        setTunnelFlightProgress(0);
+      } else {
+        camera.fov = tunnelState.originalFov;
+        camera.near = tunnelState.originalNear;
+        camera.far = tunnelState.originalFar;
+        camera.updateProjectionMatrix();
+        scene.background = tunnelState.originalBackground;
+        scene.fog = tunnelState.originalFog;
+        controls.enabled = false;
+      }
+    }
+
     // Presentation API. The site owns the cinematic movement; the scene owns the model.
     const state = { spin: true, shutterOpen: false };
     let shutterY = 0;
@@ -1442,7 +1798,8 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       const dt = Math.min(clock.getDelta(), 0.05);
 
       if (state.spin) {
-        discGroup.rotation.z -= dt * 0.55;
+        const flightSpin = tunnelState.active ? 0.55 + tunnelState.progress * 9.5 : 0.55;
+        discGroup.rotation.z -= dt * flightSpin;
         platterMat.uniforms.uSpinAngle.value = discGroup.rotation.z;
       }
 
@@ -1452,7 +1809,7 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
         shutterGroup.position.y = shutterY;
       }
 
-      controls.update();
+      if (!tunnelState.active) controls.update();
       renderer.render(scene, camera);
     }
 
@@ -1470,6 +1827,8 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       setShutterOpen,
       setShutterManual,
       setSpin,
+      setTunnelFlight,
+      setTunnelFlightProgress,
       resize,
       dispose() {
         if (disposed) return;
@@ -1479,7 +1838,7 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
         controls.removeEventListener('end', onDragEnd);
         controls.dispose();
         scene.traverse((object) => {
-          if (!object.isMesh) return;
+          if (!object.geometry && !object.material) return;
           object.geometry?.dispose?.();
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           materials.forEach((material) => {
