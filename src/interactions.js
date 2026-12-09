@@ -149,13 +149,13 @@ function finishIntro() {
   sequenceState = 'complete';
   diskScene?.dispose();
   diskScene = null;
-  diskWrap.remove();
+  gsap.set(diskWrap, { autoAlpha: 0, pointerEvents: 'none' });
   gsap.to(intro, {
     autoAlpha: 0,
     duration: .55,
     ease: 'power2.inOut',
     onComplete: () => {
-      intro.remove();
+      gsap.set(intro, { autoAlpha: 0, pointerEvents: 'none' });
       document.body.classList.remove('intro-locked');
       window.scrollTo({ top: 0, behavior: 'instant' });
       mainContent.setAttribute('aria-hidden', 'false');
@@ -233,7 +233,7 @@ function skipIntro() {
   diskScene?.dispose();
   diskScene = null;
   document.body.classList.remove('intro-locked');
-  intro.remove();
+  gsap.set(intro, { autoAlpha: 0, pointerEvents: 'none' });
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
