@@ -1404,9 +1404,10 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
 
     // -------------------------------------------------------------------------
     // -------------------------------------------------------------------------
-    // Curved image tunnel and third-person chase camera.
-    // Adapted from the supplied tunnel.html: the HDD follows a banked spline,
-    // while a trailing camera gradually closes the distance to the complete HDD.
+    // -------------------------------------------------------------------------
+    // Curved image tunnel.
+    // Its image library, wall proportions and spline framing follow the supplied
+    // tunnel.html. The continuous dark shell keeps the gallery panels integrated.
     // -------------------------------------------------------------------------
     const tunnelGroup = new THREE.Group();
     tunnelGroup.visible = false;
@@ -1414,7 +1415,6 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
 
     const tunnelCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0, 12),
-      new THREE.Vector3(0, 0, 0),
       new THREE.Vector3(0, 0, -24),
       new THREE.Vector3(24, 9, -65),
       new THREE.Vector3(32, -12, -108),
@@ -1425,11 +1425,387 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       new THREE.Vector3(-12, -8, -355),
       new THREE.Vector3(0, 0, -408)
     ], false, 'catmullrom', 0.5);
+
+    const FRAME_SEGMENTS = 480;
     const tunnelLength = tunnelCurve.getLength();
-    const tunnelSegments = 480;
-    const tunnelFrames = tunnelCurve.computeFrenetFrames(tunnelSegments, false);
     const tunnelHalfWidth = 6.4;
     const tunnelHalfHeight = 4.6;
+    const tunnelFrames = (() => {
+      const tangents = [];
+      const normals = [];
+      const binormals = [];
+      for (let i = 0; i <= FRAME_SEGMENTS; i++) {
+        tangents.push(tunnelCurve.getTangentAt(i / FRAME_SEGMENTS).normalize());
+      }
+
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const b0 = new THREE.Vector3().crossVectors(tangents[0], worldUp).normalize();
+      const n0 = new THREE.Vector3().crossVectors(b0, tangents[0]).normalize();
+      normals.push(n0);
+      binormals.push(b0);
+
+      const axis = new THREE.Vector3();
+      const rotation = new THREE.Matrix4();
+      const banking = 1.15;
+
+      for (let i = 1; i <= FRAME_SEGMENTS; i++) {
+        const previousNormal = normals[i - 1].clone();
+        axis.crossVectors(tangents[i - 1], tangents[i]);
+        if (axis.lengthSq() > 1e-8) {
+          axis.normalize();
+          const cosine = THREE.MathUtils.clamp(tangents[i - 1].dot(tangents[i]), -1, 1);
+          rotation.makeRotationAxis(axis, Math.acos(cosine));
+          previousNormal.applyMatrix4(rotation);
+        }
+
+        const curvature = new THREE.Vector3().subVectors(tangents[i], tangents[i - 1]);
+        const bankBias = worldUp.clone().addScaledVector(curvature, 8.2 * banking).normalize();
+        previousNormal.lerp(bankBias, 0.14).normalize();
+
+        const binormal = new THREE.Vector3().crossVectors(tangents[i], previousNormal).normalize();
+        const normal = new THREE.Vector3().crossVectors(binormal, tangents[i]).normalize();
+        normals.push(normal);
+        binormals.push(binormal);
+      }
+      return { tangents, normals, binormals };
+    })();
+
+    function sampleTunnelFrame(u) {
+      const t = THREE.MathUtils.clamp(u, 0, 1);
+      const index = Math.min(Math.round(t * FRAME_SEGMENTS), FRAME_SEGMENTS);
+      return {
+        pos: tunnelCurve.getPointAt(t),
+        T: tunnelFrames.tangents[index].clone(),
+        N: tunnelFrames.normals[index].clone(),
+        B: tunnelFrames.binormals[index].clone(),
+      };
+    }
+
+const GALLERY_CATALOG = [
+  { title: 'Brutalist Concrete Atrium', category: 'ARCHITECTURE // 01', desc: 'High-contrast architectural shadow study of cast-in-place concrete ribs and clerestory daylight.' },
+  { title: 'Swiss Modular Typography', category: 'EDITORIAL // 02', desc: 'Asymmetric International Typographic Style poster exploring negative space and hairline rules.' },
+  { title: 'Tokyo Dusk Facade Grid', category: 'PHOTOGRAPHY // 03', desc: 'Rhythmic curtain-wall window reflections captured at twilight with warm interior tungsten glow.' },
+  { title: 'Topographic Elevation Study', category: 'CARTOGRAPHY // 04', desc: 'Nested contour isolines mapping continuous terrain curvature and saddle points.' },
+  { title: 'Bauhaus Chromatic Balance', category: 'CONSTRUCTIVISM // 05', desc: 'Primary geometric equilibrium balancing vermilion, cobalt, and warm archival paper.' },
+  { title: 'Kinetic Moiré Interference', category: 'OPTICAL LAB // 06', desc: 'Superimposed radial wave gratings generating emergent spatial interference patterns.' },
+  { title: 'Nordic Pavilion Timber', category: 'MATERIALITY // 07', desc: 'Vertical cedar louvers filtering low-angle northern sunlight across a minimalist gallery.' },
+  { title: 'Aerospace Wind-Tunnel Foil', category: 'ENGINEERING // 08', desc: 'Laminar streamline pressure distribution across a swept supercritical airfoil section.' },
+  { title: 'Monolith Desert Horizon', category: 'LANDSCAPE // 09', desc: 'Minimalist horizon study contrasting sunlit ochre sandstone against a cobalt zenith.' },
+  { title: 'DialKit Rotary Telemetry', category: 'INTERFACE // 10', desc: 'Precision vernier scale markings and tactile detent instrumentation for spatial tools.' },
+  { title: 'Op-Art Perspective Vortex', category: 'PERCEPTION // 11', desc: 'Logarithmic vanishing-point checkerboard distorting perceived depth and focal length.' },
+  { title: 'Glass Pavilion Reflection', category: 'ARCHITECTURE // 12', desc: 'Transparent structural glazing framing misty pine silhouettes at dawn.' },
+  { title: 'Oscilloscope Lissajous', category: 'SIGNAL // 13', desc: 'Harmonic phase-locked sine waveforms plotted on a phosphor-grid CRT display.' },
+  { title: 'Kyoto Zen Stone Raking', category: 'SPATIAL // 14', desc: 'Concentric gravel ripples surrounding weathered basalt monoliths in raked morning light.' },
+  { title: 'Industrial Braun Schematic', category: 'PRODUCT // 15', desc: 'Orthographic elevation drawing of an anodized aluminum acoustic control console.' },
+  { title: 'Alpine Ridge Alpenglow', category: 'PHOTOGRAPHY // 16', desc: 'Telephoto compression of snow-dusted granite peaks bathed in warm sunset light.' }
+];
+
+const textureLibrary = [];
+
+function generateGalleryTextures() {
+  if (textureLibrary.length > 0) return textureLibrary;
+
+  GALLERY_CATALOG.forEach((meta, idx) => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 384;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#F2F1ED';
+    ctx.fillRect(0, 0, 512, 384);
+
+    const pad = 22;
+    const w = 512 - pad * 2;
+    const h = 384 - pad * 2 - 26;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad, pad, w, h);
+    ctx.clip();
+
+    const variant = idx % 16;
+
+    if (variant === 0) {
+      const grad = ctx.createLinearGradient(pad, pad, pad + w, pad + h);
+      grad.addColorStop(0, '#2C2E30');
+      grad.addColorStop(0.55, '#6E7175');
+      grad.addColorStop(1, '#D6D4CE');
+      ctx.fillStyle = grad;
+      ctx.fillRect(pad, pad, w, h);
+      ctx.fillStyle = '#18191B';
+      for (let i = 0; i < 7; i++) {
+        ctx.fillRect(pad + i * 68, pad, 24, h);
+      }
+      ctx.fillStyle = 'rgba(255, 250, 238, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(pad + 120, pad);
+      ctx.lineTo(pad + w, pad + 180);
+      ctx.lineTo(pad + w, pad + h);
+      ctx.lineTo(pad + 40, pad + h);
+      ctx.fill();
+    } else if (variant === 1) {
+      ctx.fillStyle = '#EAE8E1';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.fillStyle = '#D93829';
+      ctx.beginPath();
+      ctx.arc(pad + w * 0.68, pad + h * 0.45, 92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#141414';
+      ctx.font = 'bold 54px Inter, sans-serif';
+      ctx.fillText('Z-AXIS', pad + 24, pad + 95);
+      ctx.fillText('02 // 26', pad + 24, pad + 150);
+      ctx.fillRect(pad + 24, pad + 175, 190, 4);
+      ctx.font = '12px monospace';
+      ctx.fillText('SPATIAL CORRIDOR SYSTEM', pad + 24, pad + 205);
+    } else if (variant === 2) {
+      const sky = ctx.createLinearGradient(0, pad, 0, pad + h);
+      sky.addColorStop(0, '#131B2E');
+      sky.addColorStop(1, '#2C3E5E');
+      ctx.fillStyle = sky;
+      ctx.fillRect(pad, pad, w, h);
+      const cols = 10, rows = 7;
+      const cw = w / cols, ch = h / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const lit = ((r * 7 + col * 13) % 5 === 0) || ((r + col) % 4 === 1);
+          ctx.fillStyle = lit ? (col % 2 === 0 ? '#F6C677' : '#9ED0E6') : '#1A2438';
+          ctx.fillRect(pad + col * cw + 4, pad + r * ch + 4, cw - 8, ch - 8);
+        }
+      }
+    } else if (variant === 3) {
+      ctx.fillStyle = '#171918';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.strokeStyle = '#D4D2C8';
+      ctx.lineWidth = 1.4;
+      for (let r = 18; r < 220; r += 16) {
+        ctx.beginPath();
+        for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.12) {
+          const rad = r + Math.sin(a * 3 + r * 0.04) * 18 + Math.cos(a * 2) * 12;
+          const px = pad + w * 0.5 + Math.cos(a) * rad * 1.25;
+          const py = pad + h * 0.5 + Math.sin(a) * rad * 0.85;
+          if (a === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+    } else if (variant === 4) {
+      ctx.fillStyle = '#F4F1E8';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.fillStyle = '#1D4E89';
+      ctx.fillRect(pad + 35, pad + 35, 160, 210);
+      ctx.fillStyle = '#E09F3E';
+      ctx.beginPath();
+      ctx.arc(pad + 290, pad + 150, 88, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#141414';
+      ctx.fillRect(pad + 140, pad + 190, 260, 28);
+    } else if (variant === 5) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 1.5;
+      for (let r = 8; r < 260; r += 7) {
+        ctx.beginPath();
+        ctx.arc(pad + w * 0.44, pad + h * 0.5, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(pad + w * 0.56, pad + h * 0.5, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (variant === 6) {
+      ctx.fillStyle = '#E8DFD1';
+      ctx.fillRect(pad, pad, w, h);
+      for (let x = pad; x < pad + w; x += 18) {
+        ctx.fillStyle = (x % 36 === 0) ? '#9E734B' : '#B8895E';
+        ctx.fillRect(x, pad, 11, h);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(pad, pad + h * 0.62, w, h * 0.38);
+    } else if (variant === 7) {
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 1.3;
+      for (let y = pad + 20; y < pad + h - 10; y += 16) {
+        ctx.beginPath();
+        for (let x = pad; x <= pad + w; x += 12) {
+          const dx = (x - (pad + w * 0.5)) / 130;
+          const dy = (y - (pad + h * 0.5)) / 90;
+          const deflect = Math.exp(-(dx * dx + dy * dy)) * (dy >= 0 ? 22 : -22);
+          if (x === pad) ctx.moveTo(x, y + deflect);
+          else ctx.lineTo(x, y + deflect);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.ellipse(pad + w * 0.5, pad + h * 0.5, 95, 22, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variant === 8) {
+      const sky = ctx.createLinearGradient(0, pad, 0, pad + h * 0.62);
+      sky.addColorStop(0, '#1E3A5F');
+      sky.addColorStop(1, '#6CA0DC');
+      ctx.fillStyle = sky;
+      ctx.fillRect(pad, pad, w, h * 0.62);
+      ctx.fillStyle = '#C97A4B';
+      ctx.fillRect(pad, pad + h * 0.62, w, h * 0.38);
+      ctx.fillStyle = '#8F4E29';
+      ctx.beginPath();
+      ctx.moveTo(pad + 90, pad + h * 0.62);
+      ctx.lineTo(pad + 270, pad + h * 0.44);
+      ctx.lineTo(pad + w, pad + h * 0.62);
+      ctx.fill();
+    } else if (variant === 9) {
+      ctx.fillStyle = '#161618';
+      ctx.fillRect(pad, pad, w, h);
+      const cx = pad + w / 2, cy = pad + h / 2;
+      ctx.strokeStyle = '#EAEAE6';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 96, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const r1 = i % 3 === 0 ? 78 : 86;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+        ctx.lineTo(cx + Math.cos(ang) * 96, cy + Math.sin(ang) * 96);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + 68, cy - 48);
+      ctx.stroke();
+    } else if (variant === 10) {
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(pad, pad, w, h);
+      const cx = pad + w / 2, cy = pad + h / 2;
+      for (let i = 12; i >= 1; i--) {
+        ctx.fillStyle = i % 2 === 0 ? '#F5F5F2' : '#141414';
+        const rw = (w / 12) * i;
+        const rh = (h / 12) * i;
+        ctx.fillRect(cx - rw / 2, cy - rh / 2, rw, rh);
+      }
+    } else if (variant === 11) {
+      const mist = ctx.createLinearGradient(0, pad, 0, pad + h);
+      mist.addColorStop(0, '#CBD5E1');
+      mist.addColorStop(1, '#94A3B8');
+      ctx.fillStyle = mist;
+      ctx.fillRect(pad, pad, w, h);
+      ctx.fillStyle = '#334155';
+      for (let t = 0; t < 6; t++) {
+        const tx = pad + 45 + t * 75;
+        ctx.beginPath();
+        ctx.moveTo(tx, pad + 60);
+        ctx.lineTo(tx - 28, pad + h);
+        ctx.lineTo(tx + 28, pad + h);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(pad + 36, pad + 32, w - 72, h - 64);
+    } else if (variant === 12) {
+      ctx.fillStyle = '#0B1310';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.18)';
+      ctx.lineWidth = 1;
+      for (let x = pad; x < pad + w; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, pad + h); ctx.stroke();
+      }
+      for (let y = pad; y < pad + h; y += 28) {
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + w, y); ctx.stroke();
+      }
+      ctx.strokeStyle = '#34D399';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let t = 0; t <= Math.PI * 2 + 0.05; t += 0.02) {
+        const lx = pad + w / 2 + Math.sin(3 * t + 0.5) * 165;
+        const ly = pad + h / 2 + Math.sin(4 * t) * 105;
+        if (t === 0) ctx.moveTo(lx, ly);
+        else ctx.lineTo(lx, ly);
+      }
+      ctx.stroke();
+    } else if (variant === 13) {
+      ctx.fillStyle = '#DCD9D0';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.strokeStyle = '#B8B4A8';
+      ctx.lineWidth = 2;
+      for (let y = pad + 12; y < pad + h; y += 10) {
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(pad + w, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#4A4945';
+      ctx.beginPath();
+      ctx.ellipse(pad + 175, pad + 155, 42, 28, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(pad + 325, pad + 185, 28, 20, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variant === 14) {
+      ctx.fillStyle = '#E5E5E2';
+      ctx.fillRect(pad, pad, w, h);
+      ctx.strokeStyle = '#1E1E1E';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(pad + 45, pad + 42, w - 90, h - 84);
+      ctx.fillStyle = '#1E1E1E';
+      for (let gx = pad + 72; gx < pad + 240; gx += 12) {
+        for (let gy = pad + 68; gy < pad + h - 68; gy += 12) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.beginPath(); ctx.arc(pad + 340, pad + 115, 28, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pad + 340, pad + 195, 28, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      const sky = ctx.createLinearGradient(0, pad, 0, pad + h);
+      sky.addColorStop(0, '#273449');
+      sky.addColorStop(0.65, '#E29578');
+      sky.addColorStop(1, '#FFDDD2');
+      ctx.fillStyle = sky;
+      ctx.fillRect(pad, pad, w, h);
+      ctx.fillStyle = '#1F242D';
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + h);
+      ctx.lineTo(pad + 135, pad + 95);
+      ctx.lineTo(pad + 250, pad + 185);
+      ctx.lineTo(pad + 365, pad + 75);
+      ctx.lineTo(pad + w, pad + h);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    ctx.fillStyle = '#141414';
+    ctx.font = '500 11px monospace';
+    ctx.fillText(`FIG.${(idx + 1).toString().padStart(2, '0')} — ${meta.title.toUpperCase()}`, pad, 384 - 14);
+    ctx.fillStyle = '#6E6E6A';
+    ctx.font = '10px monospace';
+    ctx.fillText(meta.category, 512 - pad - 115, 384 - 14);
+
+    ctx.strokeStyle = 'rgba(20, 20, 20, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, 510, 382);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    textureLibrary.push({
+      texture: tex,
+      dataUrl: c.toDataURL('image/png'),
+      meta
+    });
+  });
+
+  return textureLibrary;
+}
+
+
+
     const tunnelMaterials = [];
     const tunnelBaseOpacities = [];
     const tunnelState = {
@@ -1440,178 +1816,195 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       originalFar: camera.far,
       originalBackground: scene.background,
       originalFog: scene.fog,
+      originalScale: cartridge.scale.clone(),
+      originalPosition: cartridge.position.clone(),
+      originalQuaternion: cartridge.quaternion.clone(),
     };
 
-    function sampleTunnelFrame(u) {
-      const t = THREE.MathUtils.clamp(u, 0, 1);
-      const index = Math.min(Math.round(t * tunnelSegments), tunnelSegments);
-      return {
-        pos: tunnelCurve.getPointAt(t),
-        T: tunnelFrames.tangents[index].clone(),
-        N: tunnelFrames.normals[index].clone(),
-        B: tunnelFrames.binormals[index].clone(),
-      };
-    }
-
-    function createTunnelPosterTexture(index) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 384;
-      const ctx = canvas.getContext('2d');
-      const dark = index % 2 === 0;
-      const base = dark ? '#111416' : '#e6e8e7';
-      const ink = dark ? '#eef4f3' : '#171b1d';
-      const accent = dark ? '#8bd9e8' : '#4a9eae';
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, 512, 384);
-
-      ctx.strokeStyle = dark ? 'rgba(225,242,244,.17)' : 'rgba(20,28,30,.17)';
-      ctx.lineWidth = 1;
-      for (let x = 24; x < 512; x += 32) {
-        ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 364); ctx.stroke();
+    // Build four continuous dark surfaces behind the framed image plates.
+    // This prevents the corridor from reading as separate floating posters.
+    function createTunnelBackingSurface(corners) {
+      const positions = [];
+      const indices = [];
+      for (let i = 0; i <= FRAME_SEGMENTS; i++) {
+        const frame = sampleTunnelFrame(i / FRAME_SEGMENTS);
+        for (const corner of corners) {
+          const point = frame.pos.clone()
+            .addScaledVector(frame.B, corner[0])
+            .addScaledVector(frame.N, corner[1]);
+          positions.push(point.x, point.y, point.z);
+        }
+        if (i < FRAME_SEGMENTS) {
+          const base = i * 2;
+          indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        }
       }
-      for (let y = 28; y < 384; y += 32) {
-        ctx.beginPath(); ctx.moveTo(18, y); ctx.lineTo(494, y); ctx.stroke();
-      }
-
-      const labels = [
-        'REVENUE SYSTEMS', 'OPERATIONS', 'CUSTOMER JOURNEYS',
-        'CREATIVE DIRECTION', 'CONNECTED SYSTEMS', 'MEANCORE',
-        'AUTOMATION', 'DIGITAL EXPERIENCE'
-      ];
-      ctx.fillStyle = ink;
-      ctx.font = '700 35px Arial, sans-serif';
-      ctx.fillText(labels[index % labels.length], 32, 92, 448);
-      ctx.fillStyle = accent;
-      ctx.fillRect(32, 116, 128 + (index % 4) * 34, 4);
-
-      ctx.save();
-      ctx.translate(256, 244);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2;
-      for (let ring = 0; ring < 8; ring++) {
-        ctx.beginPath();
-        ctx.arc(0, 0, 24 + ring * 17, 0.12 + index * 0.16, Math.PI * 1.72 + index * 0.1);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      ctx.fillStyle = ink;
-      ctx.font = '500 12px Arial, sans-serif';
-      ctx.fillText('SILVER DISC  /  CONNECTED SYSTEMS', 32, 344);
-      ctx.fillStyle = accent;
-      ctx.font = '700 10px Arial, sans-serif';
-      ctx.fillText(String(index + 1).padStart(2, '0') + '  /  08', 420, 344);
-
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      return texture;
-    }
-
-    function addTunnelMaterial(index) {
-      const texture = createTunnelPosterTexture(index);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
       const material = new THREE.MeshBasicMaterial({
-        map: texture,
+        color: 0x080d10,
         side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        toneMapped: false,
+        roughness: 1,
       });
       tunnelMaterials.push(material);
-      tunnelBaseOpacities.push(index % 3 === 0 ? 0.58 : 0.42);
-      return material;
+      tunnelBaseOpacities.push(1);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.renderOrder = 0;
+      tunnelGroup.add(mesh);
     }
 
-    const posterMaterials = Array.from({ length: 8 }, (_, index) => addTunnelMaterial(index));
-    const sidePanelGeometry = new THREE.PlaneGeometry((tunnelLength / 38) * 0.94, tunnelHalfHeight * 0.88);
-    const horizontalPanelGeometry = new THREE.PlaneGeometry(tunnelHalfWidth * 0.88, (tunnelLength / 38) * 0.94);
+    createTunnelBackingSurface([
+      [-tunnelHalfWidth, -tunnelHalfHeight],
+      [-tunnelHalfWidth, tunnelHalfHeight],
+    ]);
+    createTunnelBackingSurface([
+      [tunnelHalfWidth, -tunnelHalfHeight],
+      [tunnelHalfWidth, tunnelHalfHeight],
+    ]);
+    createTunnelBackingSurface([
+      [-tunnelHalfWidth, tunnelHalfHeight],
+      [tunnelHalfWidth, tunnelHalfHeight],
+    ]);
+    createTunnelBackingSurface([
+      [-tunnelHalfWidth, -tunnelHalfHeight],
+      [tunnelHalfWidth, -tunnelHalfHeight],
+    ]);
 
-    const tunnelRibGeometry = new THREE.BufferGeometry().setFromPoints([
+    // The reference uses 78 sections and 16 image plates. Keeping this density
+    // preserves the intended gallery rhythm and near-1.3:1 image proportions.
+    const textures = generateGalleryTextures();
+    const ringCount = 78;
+    const stepT = 0.96 / ringCount;
+    const segmentLength = (tunnelLength * 0.96) / ringCount;
+    const panelWidth = segmentLength * 0.94;
+    const sidePanelHeight = (tunnelHalfHeight * 2) * 0.44;
+    const topPanelWidth = (tunnelHalfWidth * 2) * 0.44;
+
+    const sidePanelGeometry = new THREE.PlaneGeometry(panelWidth, sidePanelHeight);
+    const horizontalPanelGeometry = new THREE.PlaneGeometry(topPanelWidth, panelWidth);
+
+    const ribGeometry = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(-tunnelHalfWidth, -tunnelHalfHeight, 0),
       new THREE.Vector3(tunnelHalfWidth, -tunnelHalfHeight, 0),
       new THREE.Vector3(tunnelHalfWidth, tunnelHalfHeight, 0),
       new THREE.Vector3(-tunnelHalfWidth, tunnelHalfHeight, 0),
+      new THREE.Vector3(-tunnelHalfWidth, -tunnelHalfHeight, 0),
     ]);
-    const tunnelRibMaterial = new THREE.LineBasicMaterial({
-      color: 0x9dcbd2,
+    const ribMaterial = new THREE.LineBasicMaterial({
+      color: 0x3a4549,
       transparent: true,
-      opacity: 0,
-      depthWrite: false,
+      opacity: 0.72,
     });
-    tunnelMaterials.push(tunnelRibMaterial);
-    tunnelBaseOpacities.push(0.38);
+    tunnelMaterials.push(ribMaterial);
+    tunnelBaseOpacities.push(0.72);
 
-    const tunnelRingCount = 38;
-    for (let ring = 1; ring < tunnelRingCount; ring++) {
-      const u = ring / tunnelRingCount;
-      const frame = sampleTunnelFrame(u);
+    for (let ring = 1; ring < ringCount; ring++) {
+      const t = ring * stepT;
+      const frame = sampleTunnelFrame(t);
       const basis = new THREE.Matrix4().makeBasis(frame.B, frame.N, frame.T.clone().negate());
       const ringQuaternion = new THREE.Quaternion().setFromRotationMatrix(basis);
 
       if (ring % 2 === 0) {
-        const rib = new THREE.LineLoop(tunnelRibGeometry, tunnelRibMaterial);
+        const rib = new THREE.LineLoop(ribGeometry, ribMaterial);
         rib.position.copy(frame.pos);
         rib.quaternion.copy(ringQuaternion);
+        rib.renderOrder = 1;
         tunnelGroup.add(rib);
       }
 
       const wallSlots = [
-        { offset: new THREE.Vector3(-tunnelHalfWidth, tunnelHalfHeight * 0.48, 0), rotY: Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
-        { offset: new THREE.Vector3(-tunnelHalfWidth, -tunnelHalfHeight * 0.48, 0), rotY: Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
-        { offset: new THREE.Vector3(tunnelHalfWidth, tunnelHalfHeight * 0.48, 0), rotY: -Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
-        { offset: new THREE.Vector3(tunnelHalfWidth, -tunnelHalfHeight * 0.48, 0), rotY: -Math.PI / 2, rotX: 0, geo: sidePanelGeometry },
-        { offset: new THREE.Vector3(-tunnelHalfWidth * 0.48, tunnelHalfHeight, 0), rotY: 0, rotX: Math.PI / 2, geo: horizontalPanelGeometry },
-        { offset: new THREE.Vector3(tunnelHalfWidth * 0.48, tunnelHalfHeight, 0), rotY: 0, rotX: Math.PI / 2, geo: horizontalPanelGeometry },
-        { offset: new THREE.Vector3(-tunnelHalfWidth * 0.48, -tunnelHalfHeight, 0), rotY: 0, rotX: -Math.PI / 2, geo: horizontalPanelGeometry },
-        { offset: new THREE.Vector3(tunnelHalfWidth * 0.48, -tunnelHalfHeight, 0), rotY: 0, rotX: -Math.PI / 2, geo: horizontalPanelGeometry },
+        {
+          offset: new THREE.Vector3(-tunnelHalfWidth + 0.026, tunnelHalfHeight * 0.48, 0),
+          rotY: Math.PI / 2, rotX: 0, geometry: sidePanelGeometry,
+        },
+        {
+          offset: new THREE.Vector3(-tunnelHalfWidth + 0.026, -tunnelHalfHeight * 0.48, 0),
+          rotY: Math.PI / 2, rotX: 0, geometry: sidePanelGeometry,
+        },
+        {
+          offset: new THREE.Vector3(tunnelHalfWidth - 0.026, tunnelHalfHeight * 0.48, 0),
+          rotY: -Math.PI / 2, rotX: 0, geometry: sidePanelGeometry,
+        },
+        {
+          offset: new THREE.Vector3(tunnelHalfWidth - 0.026, -tunnelHalfHeight * 0.48, 0),
+          rotY: -Math.PI / 2, rotX: 0, geometry: sidePanelGeometry,
+        },
+        {
+          offset: new THREE.Vector3(-tunnelHalfWidth * 0.48, tunnelHalfHeight - 0.026, 0),
+          rotY: 0, rotX: Math.PI / 2, geometry: horizontalPanelGeometry,
+        },
+        {
+          offset: new THREE.Vector3(tunnelHalfWidth * 0.48, tunnelHalfHeight - 0.026, 0),
+          rotY: 0, rotX: Math.PI / 2, geometry: horizontalPanelGeometry,
+        },
+        {
+          offset: new THREE.Vector3(-tunnelHalfWidth * 0.48, -tunnelHalfHeight + 0.026, 0),
+          rotY: 0, rotX: -Math.PI / 2, geometry: horizontalPanelGeometry,
+        },
+        {
+          offset: new THREE.Vector3(tunnelHalfWidth * 0.48, -tunnelHalfHeight + 0.026, 0),
+          rotY: 0, rotX: -Math.PI / 2, geometry: horizontalPanelGeometry,
+        },
       ];
 
       wallSlots.forEach((slot, slotIndex) => {
-        const materialIndex = (ring * 3 + slotIndex * 5) % posterMaterials.length;
-        const panel = new THREE.Mesh(slot.geo, posterMaterials[materialIndex]);
+        const textureItem = textures[(ring * 5 + slotIndex * 3) % textures.length];
+        const material = new THREE.MeshBasicMaterial({
+          map: textureItem.texture,
+          side: THREE.DoubleSide,
+          color: 0xffffff,
+          toneMapped: false,
+        });
+        tunnelMaterials.push(material);
+        tunnelBaseOpacities.push(0.96);
+
+        const panel = new THREE.Mesh(slot.geometry, material);
         panel.position.copy(frame.pos).add(slot.offset.clone().applyQuaternion(ringQuaternion));
         const localRotation = new THREE.Quaternion().setFromEuler(
           new THREE.Euler(slot.rotX, slot.rotY, 0, 'YXZ')
         );
         panel.quaternion.copy(ringQuaternion).multiply(localRotation);
+        panel.renderOrder = 2;
         tunnelGroup.add(panel);
       });
     }
 
-    // Continuous corner rails make the tunnel read as a physical corridor.
-    const cornerRailMaterial = new THREE.MeshBasicMaterial({
-      color: 0xa9e7f2,
+    // A subtle cool rim on the four tunnel edges ties the image plates together.
+    const edgeMaterial = new THREE.MeshBasicMaterial({
+      color: 0x74c8d5,
       transparent: true,
-      opacity: 0,
+      opacity: 0.28,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
     });
-    tunnelMaterials.push(cornerRailMaterial);
-    tunnelBaseOpacities.push(0.44);
-    for (const xSign of [-1, 1]) {
-      for (const ySign of [-1, 1]) {
+    tunnelMaterials.push(edgeMaterial);
+    tunnelBaseOpacities.push(0.28);
+
+    for (const side of [-1, 1]) {
+      for (const roof of [-1, 1]) {
         const railPoints = [];
-        for (let sample = 0; sample <= tunnelSegments; sample += 4) {
-          const frame = sampleTunnelFrame(sample / tunnelSegments);
+        for (let i = 0; i <= FRAME_SEGMENTS; i += 3) {
+          const frame = sampleTunnelFrame(i / FRAME_SEGMENTS);
           railPoints.push(
             frame.pos.clone()
-              .addScaledVector(frame.B, xSign * tunnelHalfWidth)
-              .addScaledVector(frame.N, ySign * tunnelHalfHeight)
+              .addScaledVector(frame.B, side * tunnelHalfWidth)
+              .addScaledVector(frame.N, roof * tunnelHalfHeight)
           );
         }
         const railCurve = new THREE.CatmullRomCurve3(railPoints);
         const rail = new THREE.Mesh(
-          new THREE.TubeGeometry(railCurve, 240, 0.018, 6, false),
-          cornerRailMaterial
+          new THREE.TubeGeometry(railCurve, 240, 0.012, 5, false),
+          edgeMaterial
         );
+        rail.renderOrder = 3;
         tunnelGroup.add(rail);
       }
     }
 
-    // Bright portal at the far end. Its glow blooms into the final white wipe.
+    // The portal is a real 3D object at the end of the same spline.
     const portalFrame = sampleTunnelFrame(0.998);
     const portalBasis = new THREE.Matrix4().makeBasis(
       portalFrame.B,
@@ -1630,61 +2023,61 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
     const portalContext = portalCanvas.getContext('2d');
     const portalGradient = portalContext.createRadialGradient(256, 256, 0, 256, 256, 256);
     portalGradient.addColorStop(0, 'rgba(255,255,255,1)');
-    portalGradient.addColorStop(0.14, 'rgba(246,254,255,.98)');
-    portalGradient.addColorStop(0.34, 'rgba(164,235,248,.54)');
-    portalGradient.addColorStop(0.72, 'rgba(83,198,220,.14)');
+    portalGradient.addColorStop(0.18, 'rgba(249,254,255,.99)');
+    portalGradient.addColorStop(0.42, 'rgba(151,224,237,.42)');
+    portalGradient.addColorStop(0.78, 'rgba(66,173,193,.08)');
     portalGradient.addColorStop(1, 'rgba(0,0,0,0)');
     portalContext.fillStyle = portalGradient;
     portalContext.fillRect(0, 0, 512, 512);
     const portalTexture = new THREE.CanvasTexture(portalCanvas);
     portalTexture.colorSpace = THREE.SRGBColorSpace;
 
-    const portalGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 36),
-      new THREE.MeshBasicMaterial({
-        map: portalTexture,
-        transparent: true,
-        opacity: 0.96,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      })
-    );
-    portalGlow.position.z = 0.15;
+    const portalGlowMaterial = new THREE.MeshBasicMaterial({
+      map: portalTexture,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const portalGlow = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), portalGlowMaterial);
+    portalGlow.position.z = 0.16;
     portalGroup.add(portalGlow);
 
+    const portalCoreMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      toneMapped: false,
+    });
     const portalCore = new THREE.Mesh(
-      new THREE.CircleGeometry(2.6, 96),
-      new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.96,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        toneMapped: false,
-      })
+      new THREE.CircleGeometry(4.45, 96),
+      portalCoreMaterial
     );
     portalCore.position.z = 0.12;
     portalGroup.add(portalCore);
 
+    const portalRimMaterial = new THREE.MeshBasicMaterial({
+      color: 0xe7fbff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
     const portalRim = new THREE.Mesh(
-      new THREE.TorusGeometry(3.2, 0.055, 12, 128),
-      new THREE.MeshBasicMaterial({
-        color: 0xe6fbff,
-        transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      })
+      new THREE.TorusGeometry(4.65, 0.05, 12, 128),
+      portalRimMaterial
     );
     portalRim.position.z = 0.08;
     portalGroup.add(portalRim);
 
-    const portalLight = new THREE.PointLight(0xdffaff, 26, 100, 1.35);
-    portalLight.position.copy(portalFrame.pos).addScaledVector(portalFrame.T, -2);
+    const portalLight = new THREE.PointLight(0xdffaff, 0, 100, 1.35);
     portalLight.visible = false;
+    portalLight.position.copy(portalFrame.pos).addScaledVector(portalFrame.T, -3);
     scene.add(portalLight);
 
     function setTunnelFlightProgress(progress) {
@@ -1692,43 +2085,52 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
       const p = THREE.MathUtils.clamp(progress, 0, 1);
       tunnelState.progress = p;
 
-      const driveU = 0.035 + p * 0.95;
-      const chaseDistance = THREE.MathUtils.lerp(8.6, 1.15, Math.pow(p, 0.78));
-      const cameraU = THREE.MathUtils.clamp(driveU - chaseDistance / tunnelLength, 0.001, 0.995);
+      const driveU = 0.025 + p * 0.965;
+      // Keep the HDD comfortably in frame. The camera closes the gap without
+      // overtaking it or collapsing into its rear face.
+      const chaseDistance = THREE.MathUtils.lerp(7.0, 3.1, Math.pow(p, 0.86));
+      const cameraU = THREE.MathUtils.clamp(
+        driveU - chaseDistance / tunnelLength,
+        0.001,
+        0.995
+      );
 
       const driveFrame = sampleTunnelFrame(driveU);
       const chaseFrame = sampleTunnelFrame(cameraU);
-      const aheadFrame = sampleTunnelFrame(Math.min(0.994, driveU + 0.035));
+      const aheadFrame = sampleTunnelFrame(Math.min(0.997, driveU + 0.045));
 
-      cartridge.position.copy(driveFrame.pos).addScaledVector(driveFrame.N, -0.56);
+      cartridge.position.copy(driveFrame.pos)
+        .addScaledVector(driveFrame.N, -0.58);
       const driveBasis = new THREE.Matrix4().makeBasis(
         driveFrame.B,
         driveFrame.N,
         driveFrame.T.clone().negate()
       );
       cartridge.quaternion.setFromRotationMatrix(driveBasis);
-      cartridge.rotateX(-0.28);
+      cartridge.rotateX(-0.34);
 
       const cameraPosition = chaseFrame.pos.clone()
-        .addScaledVector(chaseFrame.N, 0.95)
-        .addScaledVector(chaseFrame.B, 0.08);
+        .addScaledVector(chaseFrame.N, 0.92);
       camera.up.copy(chaseFrame.N);
       camera.position.copy(cameraPosition);
 
       const lookTarget = cartridge.position.clone()
         .lerp(aheadFrame.pos, 0.42)
-        .addScaledVector(driveFrame.N, 0.18);
-      const portalBlend = THREE.MathUtils.smoothstep(p, 0.68, 1) * 0.84;
+        .addScaledVector(driveFrame.N, 0.22);
+      const portalBlend = THREE.MathUtils.smoothstep(p, 0.72, 1) * 0.88;
       lookTarget.lerp(portalFrame.pos, portalBlend);
       camera.lookAt(lookTarget);
 
-      const tunnelFade = THREE.MathUtils.clamp(p * 7.5, 0, 1);
+      const galleryFade = 0.94 + 0.06 * THREE.MathUtils.smoothstep(p, 0, 0.22);
       tunnelMaterials.forEach((material, index) => {
-        material.opacity = tunnelBaseOpacities[index] * tunnelFade;
+        material.opacity = tunnelBaseOpacities[index] * galleryFade;
       });
-      portalGlow.material.opacity = 0.72 + p * 0.28;
-      portalCore.material.opacity = 0.65 + p * 0.35;
-      portalLight.intensity = 18 + p * 24;
+
+      const portalReveal = THREE.MathUtils.smoothstep(p, 0.68, 1);
+      portalGlowMaterial.opacity = portalReveal * 0.96;
+      portalCoreMaterial.opacity = portalReveal * 0.92;
+      portalRimMaterial.opacity = portalReveal * 0.78;
+      portalLight.intensity = portalReveal * 34;
     }
 
     function setTunnelFlight(active) {
@@ -1741,14 +2143,19 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
 
       if (next) {
         controls.enabled = false;
+        cartridge.scale.setScalar(1.25);
         camera.fov = 56;
         camera.near = 0.1;
-        camera.far = 560;
+        camera.far = 620;
         camera.updateProjectionMatrix();
-        scene.background = new THREE.Color(0x02070a);
-        scene.fog = new THREE.FogExp2(0x02070a, 0.0034);
+        scene.background = new THREE.Color(0x020609);
+        scene.fog = new THREE.FogExp2(0x020609, 0.00165);
+        resize(window.innerWidth, window.innerHeight);
         setTunnelFlightProgress(0);
       } else {
+        cartridge.scale.copy(tunnelState.originalScale);
+        cartridge.position.copy(tunnelState.originalPosition);
+        cartridge.quaternion.copy(tunnelState.originalQuaternion);
         camera.fov = tunnelState.originalFov;
         camera.near = tunnelState.originalNear;
         camera.far = tunnelState.originalFar;
@@ -1756,6 +2163,7 @@ export function createDiskScene(container, { onDragStart = () => {}, onDragEnd =
         scene.background = tunnelState.originalBackground;
         scene.fog = tunnelState.originalFog;
         controls.enabled = false;
+        resize();
       }
     }
 

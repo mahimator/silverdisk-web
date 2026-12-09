@@ -165,12 +165,12 @@ export function initIntroSequence() {
     }
 
     diskScene.setShutterManual(false);
-    diskScene.setTunnelFlight(true);
     diskWrap.classList.add('is-tunnel-flight');
+    diskScene.setTunnelFlight(true);
     document.body.classList.add('tunnel-active');
 
     const travel = { progress: 0 };
-    const travelDuration = reducedMotion ? 0.55 : 2.8;
+    const travelDuration = reducedMotion ? 0.55 : 7.2;
     const tl = gsap.timeline({ onComplete: finishFlight });
     launchTimeline = tl;
 
@@ -178,11 +178,11 @@ export function initIntroSequence() {
     tl.to(travel, {
       progress: 1,
       duration: travelDuration,
-      ease: reducedMotion ? 'power1.inOut' : 'power2.in',
+      ease: reducedMotion ? 'power1.inOut' : 'power1.in',
       onUpdate: () => diskScene?.setTunnelFlightProgress(travel.progress),
     }, 0);
     // Hold on the bright portal for a beat before the page-wide white transition.
-    tl.to({}, { duration: reducedMotion ? 0.04 : 0.18 });
+    tl.to({}, { duration: reducedMotion ? 0.04 : 0.34 });
   }
 
   function startVibration() {

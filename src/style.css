@@ -652,7 +652,7 @@ html.hero-locked,body.hero-locked{height:100svh;overflow:hidden;overscroll-behav
 .white-transition{position:fixed;z-index:300;inset:0;background:#fff;opacity:0;visibility:hidden;pointer-events:none}
 .space-exit{background:radial-gradient(circle at 50% 50%,#06171c 0%,#02090b 42%,#000 76%)}
 .space-exit-stars{background-image:radial-gradient(circle,rgba(207,250,255,.95) 0 .9px,transparent 1.2px),radial-gradient(circle,rgba(73,226,255,.78) 0 .8px,transparent 1.1px)}
-.space-exit-streaks{background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 1.1deg,rgba(83,231,255,.9) 1.15deg 1.24deg,rgba(238,253,255,.96) 1.26deg 1.34deg,transparent 1.4deg 3.1deg);filter:blur(.2px)}
+.space-exit-streaks{display:none}
 
 /* The story carousel breaks out to the viewport so the cylinder bends at the edges. */
 .story-carousel{width:100vw;margin-left:calc(clamp(22px,6.2vw,100px) * -1)}
