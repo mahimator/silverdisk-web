@@ -1,8 +1,9 @@
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createDiskScene } from './diskScene.js';
 import { stories } from './stories.js';
-import './style.css';
 
+gsap.registerPlugin(ScrollTrigger);
 gsap.defaults({ ease: 'power2.out' });
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -10,7 +11,27 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const lerp = (a, b, amount) => a + (b - a) * amount;
 const mod = (value, total) => ((value % total) + total) % total;
+const make = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
 
+function createListenerScope() {
+  const controller = new AbortController();
+  return {
+    listen(target, type, handler, options = {}) {
+      if (!target) return;
+      const normalized = typeof options === 'boolean' ? { capture: options } : options;
+      target.addEventListener(type, handler, { ...normalized, signal: controller.signal });
+    },
+    abort() { controller.abort(); },
+  };
+}
+
+export function initIntroSequence() {
+  const { listen, abort } = createListenerScope();
 /* -------------------------------------------------------------------------- */
 /* The opening: reveal the real Three.js cartridge, then send it into space.  */
 /* -------------------------------------------------------------------------- */
@@ -221,11 +242,11 @@ function onDownIntent() {
   else if (sequenceState === 'drive' && performance.now() > wheelGate) launchDrive();
 }
 
-$('#raise-disc')?.addEventListener('click', onDownIntent);
-$('#skip-intro')?.addEventListener('click', skipIntro);
+listen($('#raise-disc'), 'click', onDownIntent);
+listen($('#skip-intro'), 'click', skipIntro);
 buildAsteroids();
 
-window.addEventListener('wheel', (event) => {
+listen(window, 'wheel', (event) => {
   if (sequenceState === 'complete') return;
   if (event.deltaY > 5) {
     event.preventDefault();
@@ -238,10 +259,10 @@ window.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 let touchStartY = 0;
-window.addEventListener('touchstart', (event) => {
+listen(window, 'touchstart', (event) => {
   touchStartY = event.touches[0]?.clientY ?? 0;
 }, { passive: true });
-window.addEventListener('touchmove', (event) => {
+listen(window, 'touchmove', (event) => {
   if (sequenceState === 'complete') return;
   const currentY = event.touches[0]?.clientY ?? touchStartY;
   if (touchStartY - currentY > 12) {
@@ -255,7 +276,7 @@ window.addEventListener('touchmove', (event) => {
   }
 }, { passive: false });
 
-window.addEventListener('keydown', (event) => {
+listen(window, 'keydown', (event) => {
   if (sequenceState === 'complete') return;
   if (['ArrowDown', 'PageDown', ' ', 'Enter'].includes(event.key)) {
     event.preventDefault();
@@ -263,8 +284,24 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-window.addEventListener('resize', () => diskScene?.resize());
+listen(window, 'resize', () => diskScene?.resize());
 
+
+  return () => {
+    abort();
+window.clearTimeout(idleTimer);
+    revealTimeline?.kill();
+    launchTimeline?.kill();
+    diskScene?.dispose();
+    activeAsteroids.forEach((asteroid) => asteroid.remove());
+    document.body.classList.remove('intro-locked');
+  };
+}
+
+export function initStoryCarousel() {
+  const { listen, abort } = createListenerScope();
+  let isActive = true;
+  let cylinderFrame = 0;
 /* -------------------------------------------------------------------------- */
 /* Story cylinder: the image is curved from twenty independently rotated strips. */
 /* -------------------------------------------------------------------------- */
@@ -376,7 +413,7 @@ function updateStoryGeometry() {
 }
 
 function renderCylinder() {
-  if (!storyCards.length || isModalOpen) return;
+  if (!isActive || !storyCards.length || isModalOpen) return;
   currentAngle = lerp(currentAngle, targetAngle, isDragging ? .2 : .085);
   pivot.style.transform = `translateZ(${-radius * .88}px)`;
   const activeIndex = mod(Math.round(currentAngle / SLOT_ANGLE), storyCount);
@@ -408,7 +445,7 @@ function renderCylinder() {
       }
     });
   });
-  requestAnimationFrame(renderCylinder);
+  cylinderFrame = requestAnimationFrame(renderCylinder);
 }
 
 function stepStory(direction) {
@@ -469,6 +506,7 @@ function openStoryAt(index) {
   if (isModalOpen || !storyCards[index]) return;
   targetAngle = index * SLOT_ANGLE;
   const align = () => {
+    if (!isActive) return;
     if (Math.abs(normalizeAngle(index * SLOT_ANGLE - currentAngle)) > .35) {
       requestAnimationFrame(align);
       return;
@@ -601,25 +639,26 @@ function closeStoryModal() {
       isClosingModal = false;
       modalAnimation = null;
       lastFocusedCard?.focus({ preventScroll: true });
+      renderCylinder();
     },
   });
 }
 
 $('#story-prev').addEventListener('click', () => stepStory(-1));
 $('#story-next').addEventListener('click', () => stepStory(1));
-closeExpanded.addEventListener('click', closeStoryModal);
-backdrop.addEventListener('click', (event) => {
+listen(closeExpanded, 'click', closeStoryModal);
+listen(backdrop, 'click', (event) => {
   if (event.target === backdrop) closeStoryModal();
 });
 
-stage.addEventListener('wheel', (event) => {
+listen(stage, 'wheel', (event) => {
   if (isModalOpen || !storyCards.length) return;
   event.preventDefault();
   const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
   targetAngle += delta * .045;
 }, { passive: false });
 
-stage.addEventListener('pointerdown', (event) => {
+listen(stage, 'pointerdown', (event) => {
   if (isModalOpen || event.target.closest('.carousel-button')) return;
   isDragging = true;
   dragDistance = 0;
@@ -632,7 +671,7 @@ stage.addEventListener('pointerdown', (event) => {
   stage.setPointerCapture?.(event.pointerId);
 });
 
-stage.addEventListener('pointermove', (event) => {
+listen(stage, 'pointermove', (event) => {
   if (isModalOpen) return;
   if (isDragging) {
     const dx = event.clientX - dragStartX;
@@ -644,7 +683,7 @@ stage.addEventListener('pointermove', (event) => {
   hoveredCardIndex = card ? Number(card.dataset.cardIndex) : null;
 });
 
-stage.addEventListener('pointerleave', () => {
+listen(stage, 'pointerleave', () => {
   if (!isDragging) hoveredCardIndex = null;
 });
 
@@ -658,9 +697,9 @@ function finishPointer() {
   dragDistance = 0;
   if (shouldOpen) openStoryAt(selected);
 }
-stage.addEventListener('pointerup', finishPointer);
-stage.addEventListener('pointercancel', finishPointer);
-stage.addEventListener('keydown', (event) => {
+listen(stage, 'pointerup', finishPointer);
+listen(stage, 'pointercancel', finishPointer);
+listen(stage, 'keydown', (event) => {
   if (event.key === 'Enter' || event.key === ' ') {
     const card = event.target.closest('[data-card-index]');
     if (card) { event.preventDefault(); openStoryAt(Number(card.dataset.cardIndex)); }
@@ -668,15 +707,33 @@ stage.addEventListener('keydown', (event) => {
   if (event.key === 'ArrowRight') { event.preventDefault(); stepStory(1); }
   if (event.key === 'ArrowLeft') { event.preventDefault(); stepStory(-1); }
 });
-window.addEventListener('keydown', (event) => {
+listen(window, 'keydown', (event) => {
   if (event.key === 'Escape' && isModalOpen) closeStoryModal();
 });
 
 buildStoryCards();
-window.addEventListener('resize', () => {
+listen(window, 'resize', () => {
   if (!isModalOpen) updateStoryGeometry();
 });
 
+
+  return () => {
+    abort();
+isActive = false;
+    cancelAnimationFrame(cylinderFrame);
+    modalAnimation?.kill();
+    flightLayer?.remove();
+    flightLayer = null;
+    flightStrips = [];
+    if (sourceCardGroup) sourceCardGroup.style.visibility = 'visible';
+    document.body.classList.remove('modal-open');
+    pivot?.replaceChildren();
+    gsap.killTweensOf([backdrop, expandedImage, expandedContent]);
+  };
+}
+
+export function initServiceExplorer() {
+  const { listen, abort } = createListenerScope();
 /* -------------------------------------------------------------------------- */
 /* Service explorer: all three pillars can be revisited in either direction.  */
 /* -------------------------------------------------------------------------- */
@@ -764,8 +821,8 @@ function renderPillar(key) {
 }
 
 pillarTabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => renderPillar(tab.dataset.pillar));
-  tab.addEventListener('keydown', (event) => {
+  listen(tab, 'click', () => renderPillar(tab.dataset.pillar));
+  listen(tab, 'keydown', (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
     const next = mod(index + (event.key === 'ArrowRight' ? 1 : -1), pillarTabs.length);
@@ -775,6 +832,15 @@ pillarTabs.forEach((tab, index) => {
 });
 renderPillar('revenue');
 
+
+  return () => {
+    abort();
+gsap.killTweensOf(['.pillar-panel-intro > *', '.deliverable', '.art-rings']);
+  };
+}
+
+export function initTransformationDemo() {
+  const { listen, abort } = createListenerScope();
 /* -------------------------------------------------------------------------- */
 /* A knowingly awful website, repaired by a swarm of very particular cursors. */
 /* -------------------------------------------------------------------------- */
@@ -918,11 +984,23 @@ function transformDemo() {
   demoTimeline.to('#transformation-status', { color: '#999', duration: .3 }, 1.75);
 }
 
-insertButton.addEventListener('click', transformDemo);
-replayButton.addEventListener('click', resetDemo);
+listen(insertButton, 'click', transformDemo);
+listen(replayButton, 'click', resetDemo);
 createSwarm();
 gsap.set(swarmCursors, { autoAlpha: 0 });
 
+
+  return () => {
+    abort();
+demoTimeline?.kill();
+    swarmCursors.forEach((cursor) => cursor.remove());
+    gsap.killTweensOf([demoDesktop, demoMobile, transformStatus]);
+  };
+}
+
+export function initContactAndNavigation() {
+  const { listen, abort } = createListenerScope();
+  const root = document.querySelector('#root');
 /* -------------------------------------------------------------------------- */
 /* Contact form: native Netlify capture, honeypot + managed reCAPTCHA.         */
 /* -------------------------------------------------------------------------- */
@@ -930,7 +1008,7 @@ const contactForm = $('#contact-form');
 const formStatus = $('#form-status');
 const submitButton = $('#form-submit');
 
-contactForm.addEventListener('submit', async (event) => {
+listen(contactForm, 'submit', async (event) => {
   event.preventDefault();
   if (!contactForm.reportValidity()) return;
   const botField = contactForm.elements.namedItem('bot-field');
@@ -965,13 +1043,13 @@ contactForm.addEventListener('submit', async (event) => {
 /* -------------------------------------------------------------------------- */
 const menuToggle = $('.menu-toggle');
 const mainNav = $('.main-nav');
-menuToggle.addEventListener('click', () => {
+listen(menuToggle, 'click', () => {
   const open = menuToggle.getAttribute('aria-expanded') !== 'true';
   menuToggle.setAttribute('aria-expanded', String(open));
   menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
   mainNav.classList.toggle('is-open', open);
 });
-mainNav.addEventListener('click', (event) => {
+listen(mainNav, 'click', (event) => {
   if (event.target.closest('a')) {
     mainNav.classList.remove('is-open');
     menuToggle.setAttribute('aria-expanded', 'false');
@@ -991,3 +1069,12 @@ if (!reducedMotion) {
     });
   });
 }
+  return () => {
+    abort();
+ScrollTrigger.getAll().forEach((trigger) => {
+      if (trigger.trigger && root?.contains?.(trigger.trigger)) trigger.kill();
+    });
+    gsap.killTweensOf(root ? [...root.querySelectorAll('*')] : []);
+  };
+}
+
